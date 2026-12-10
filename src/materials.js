@@ -90,7 +90,11 @@ function weathering(c,n,p,floor) {
   const r=random(p.seed+(floor?1201:1202))
   c.save()
   const wrap=(x,y,fn)=>{
-    for(const dx of [-n,0,n]) for(const dy of [-n,0,n]) fn(x+dx,y+dy)
+    for(const dx of [-n,0,n]) for(const dy of [-n,0,n]) {
+      const a=x+dx,b=y+dy
+      if(a < -96 || a > n+96 || b < -96 || b > n+96) continue
+      fn(a,b)
+    }
   }
   for(let i=0;i<32;i++){
     const x=r()*n,y=r()*n,rad=12+r()*60

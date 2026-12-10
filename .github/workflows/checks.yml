@@ -23,3 +23,20 @@ jobs:
       - run: node node_modules/playwright-core/cli.js install --with-deps chromium
       - run: npm run qa
       - run: npm run test:portable
+      - name: Retain fresh visual QA evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: hollow-kingdom-visual-qa
+          path: |
+            qa/screens/00-menu.jpg
+            qa/screens/01-umbral.jpg
+            qa/screens/02-inventario.jpg
+            qa/screens/03-mapa.jpg
+            qa/screens/04-custodio.jpg
+            qa/screens/05-muerte.jpg
+            qa/screens/07-desenlace.jpg
+            qa/screens/region-*.jpg
+            qa/browser.json
+            qa/portable.json
+          retention-days: 7
+          if-no-files-found: error
