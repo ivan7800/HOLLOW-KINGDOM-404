@@ -1,0 +1,12 @@
+{
+  regions: 12,
+  gear: [ 40, 20, 25, 30, 30, 50 ],
+  species: 40,
+  main: 12,
+  optional: 8,
+  npc: 20,
+  quests: 25,
+  caches: 100,
+  endings: 5
+}
+Content references OK

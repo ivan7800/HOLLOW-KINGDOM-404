@@ -1,0 +1,27 @@
+{
+  "id": "./",
+  "name": "HOLLOW KINGDOM-404 · The Gods Beneath the Stone",
+  "short_name": "Hollow 404",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#060a0c",
+  "theme_color": "#0c1316",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any"
+    },
+    {
+      "src": "./icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "./icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ]
+}

@@ -1,0 +1,245 @@
+import { browser } from './launch.mjs'
+import { serve } from '../tools/serve.mjs'
+import { execFileSync } from 'node:child_process'
+import { once } from 'node:events'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+const build = (flag) =>
+  execFileSync(process.execPath, ['tools/build.mjs'], {
+    env: { ...process.env, HK_QA: flag ? '1' : '0' },
+    stdio: 'inherit',
+  })
+let b = await browser(),
+  server = serve(0)
+if (!server.listening) await once(server, 'listening')
+let url = 'http://127.0.0.1:' + server.address().port + '/HOLLOW-KINGDOM-404/',
+  errors = [],
+  report = { engine: b.version(), checks: [], errors },
+  p
+const record = (txt) => {
+  report.checks.push(txt)
+  console.log('PASS ' + txt)
+}
+mkdirSync('qa/screens', { recursive: true })
+async function setup(w = 1280, h = 720) {
+  p = await b.newPage({ viewport: { width: w, height: h } })
+  p.on('pageerror', (e) => {
+    console.log(e)
+    errors.push(e.message)
+  })
+  p.on('response', (res) => {
+    if (res.status() >= 400) errors.push(res.status() + ' ' + res.url())
+  })
+  p.on('requestfailed', (r) => {
+    if (!r.failure().errorText.includes('ABORTED')) errors.push(r.failure().errorText + ' ' + r.url())
+  })
+  p.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text())
+  })
+  p.setDefaultTimeout(18000)
+}
+const snap = async (name) => {
+  await p.waitForTimeout(480)
+  if (await p.locator('.panel').count()) {
+    await p.waitForFunction(
+      () => Number(getComputedStyle(document.querySelector('.panel')).opacity) > 0.98,
+    )
+  }
+  await p.screenshot({ path: 'qa/screens/' + name + '.jpg', quality: 91 })
+}
+const wait = (state) => p.waitForFunction(state)
+const press = async (key) => {
+  await p.keyboard.press(key)
+  await p.waitForTimeout(150)
+}
+try {
+  build(true)
+  await setup()
+  await p.goto(url)
+  await p.evaluate(() => document.fonts.ready)
+  await p.waitForTimeout(700)
+  await snap('00-menu')
+  await p.getByText('Nueva partida', { exact: true }).click()
+  await wait(() => qa.v?.frames > 2)
+  await snap('01-umbral')
+  record('WebGL2 boot, local fonts, new game')
+  await p.keyboard.down('w')
+  await wait(() => qa.g.s.z < 8)
+  await p.keyboard.up('w')
+  await press('KeyI')
+  await wait(() => qa.page === 'bag')
+  await snap('02-inventario')
+  await press('Escape')
+  await wait(() => qa.page === 'play')
+  await p.evaluate(() => window.dispatchEvent(new Event('blur')))
+  await wait(() => qa.page === 'menu')
+  let t = await p.evaluate(() => qa.g.s.time)
+  await p.waitForTimeout(350)
+  assert.equal(await p.evaluate(() => qa.g.s.time), t)
+  record('movement, inventory, pause on blur')
+  await p.evaluate(() => {
+    window.fakePad = {
+      axes: [0, 0, 0, 0],
+      buttons: Array.from({ length: 16 }, () => ({ value: 0, pressed: false })),
+    }
+    Object.defineProperty(navigator, 'getGamepads', { value: () => [fakePad] })
+    window.tap = (n) => {
+      fakePad.buttons[n].pressed = true
+      qa.pad()
+      fakePad.buttons[n].pressed = false
+      qa.pad()
+    }
+  })
+  await p.evaluate(() => {
+    tap(13)
+    tap(0)
+  })
+  assert.equal(await p.evaluate(() => qa.page), 'level')
+  await p.evaluate(() => {
+    tap(1)
+    tap(9)
+  })
+  await wait(() => qa.page === 'play')
+  record('synthetic standard pad menu navigation A, B, down, Start')
+  await p.evaluate(() => tap(8))
+  await wait(() => qa.page === 'map')
+  assert(
+    await p.evaluate(() =>
+      document
+        .querySelector('#map')
+        .getContext('2d')
+        .getImageData(0, 0, 1200, 640)
+        .data.some((v) => v !== 0),
+    ),
+  )
+  await snap('03-mapa')
+  await p.evaluate(() => tap(1))
+  for (let [width, height] of [
+    [1280, 800],
+    [1920, 1080],
+    [2560, 1440],
+    [1024, 576],
+  ]) {
+    await p.setViewportSize({ width, height })
+    await p.waitForTimeout(300)
+    await wait(() => Math.abs(qa.v.camera.aspect - innerWidth / innerHeight) < 0.01)
+    assert.equal(await p.evaluate(() => document.body.scrollWidth), width)
+  }
+  record('resize 16:10, 1080p, 1440p, 1024')
+  report.benchmark = []
+  for (let quality of [4, 2, 3]) {
+    await p.setViewportSize({ width: 1920, height: 1080 })
+    let result = await p.evaluate(async (q) => {
+      qa.cfg.quality = q
+      qa.cfg.scale = q === 3 ? 100 : 90
+      qa.v.resize()
+      let v = qa.v,
+        gl = v.renderer.getContext(),
+        ext = gl.getExtension('WEBGL_debug_renderer_info')
+      for (let j = 0; j < 3; j++) await new Promise(requestAnimationFrame)
+      gl.finish()
+      let now = performance.now(),
+        f = v.frames
+      for (let i = 0; i < 14; i++) await new Promise(requestAnimationFrame)
+      gl.finish()
+      return {
+        quality: q,
+        triangles: v.renderer.info.render.triangles,
+        draws: v.renderer.info.render.calls,
+        adapter: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unknown',
+        internal: [gl.drawingBufferWidth, gl.drawingBufferHeight],
+        frames: v.frames - f,
+        elapsed_ms: performance.now() - now,
+        fps: (1000 * (v.frames - f)) / (performance.now() - now),
+      }
+    }, quality)
+    report.benchmark.push(result)
+    console.log(result)
+  }
+  await p.setViewportSize({ width: 1280, height: 720 })
+  await p.evaluate(() => {
+    qa.cfg.quality = 2
+    qa.cfg.scale = 100
+    qa.v.resize()
+  })
+  for (let i = 0; i < 12; i++) {
+    await p.evaluate((n) => {
+      qa.go(n)
+    }, i)
+    await p.waitForFunction((n) => qa.v.w.id === n, i)
+    await p.waitForTimeout(190)
+    await p.evaluate((n) => {
+      let g = qa.g,
+        p = g.s
+      let pos = [0, 4, 5, 6, 8, 9, 10, 11].includes(n) ? [0, 1] : g.w.a
+      p.x = pos[0] * 2.6
+      p.z = (pos[1] + 1.16) * 2.6
+      p.pitch = 0.095
+    }, i)
+    await snap('region-' + String(i + 1).padStart(2, '0'))
+  }
+  record('12 region loads, GPU scene creation and screenshots (QA positioning)')
+  await p.evaluate(() => {
+    let g = qa.g
+    g.r.open = true
+    g.r.key = true
+    g.r.runes = g.w.solution
+    g.s.z = -52
+    g.s.x = 0
+    g.s.pitch = 0.1
+  })
+  await p.waitForTimeout(440)
+  await snap('04-custodio')
+  await p.evaluate(() => {
+    let g = qa.g
+    g.r.boss = true
+    g.finish(0)
+  })
+  await snap('07-desenlace')
+  await p.getByText('Seguir explorando', { exact: true }).click()
+  await p.evaluate(() => {
+    qa.g.s.life = 0
+    qa.menu()
+  })
+  await snap('05-muerte')
+  await p.locator('button').first().click()
+  await wait(() => qa.g.s.life > 0)
+  record('death screen and respawn')
+  await p.close()
+  build(false)
+  await setup()
+  await p.goto(url)
+  await p.evaluate(() => navigator.serviceWorker.ready)
+  await wait(() => !!navigator.serviceWorker.controller)
+  assert(await p.evaluate(() => !window.qa))
+  await p.getByText('Nueva partida', { exact: true }).click()
+  await wait(() => !document.getElementById('hud').hidden && !!localStorage.getItem('hollow404.v2.0'))
+  await p.context().setOffline(true)
+  await p.reload()
+  await wait(() => document.querySelector('nav button')?.disabled === false)
+  await p.getByText('Continuar', { exact: true }).click()
+  await wait(() => !document.querySelector('#hud').hidden)
+  await p.waitForTimeout(650)
+  record('release, no QA globals, Pages prefix, PWA offline reload, Continue')
+  await p.close()
+  await setup()
+  await p.goto(pathToFileURL(resolve('dist/index.html')).href)
+  await p.getByText('Configuración', { exact: true }).click()
+  await p.locator('button').first().click()
+  await wait(() => document.documentElement.lang === 'en')
+  await press('Escape')
+  await p.getByText('New game', { exact: true }).click()
+  await wait(() => !document.querySelector('#hud').hidden)
+  await p.waitForTimeout(800)
+  record('file URL boot and English')
+  assert.deepEqual(errors, [])
+  record('zero resource and runtime errors')
+  report.passed = true
+} finally {
+  writeFileSync('qa/browser.json', JSON.stringify(report, null, 2))
+  await b.close()
+  server.close()
+  if (!report.passed) build(false)
+}

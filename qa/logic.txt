@@ -1,0 +1,68 @@
+keeper 1 time 49 HP 120
+keeper 2 time 107 HP 132
+keeper 3 time 168 HP 144
+keeper 4 time 226 HP 144
+keeper 5 time 312 HP 144
+keeper 6 time 375 HP 156
+keeper 7 time 446 HP 156
+keeper 8 time 525 HP 156
+keeper 9 time 595 HP 156
+keeper 10 time 706 HP 156
+keeper 11 time 801 HP 156
+keeper 12 time 891 HP 156
+✔ full campaign · bot plays through all regions (1584.976314ms)
+✔ all stock represented, no free sales, crafting and forge (7.251381ms)
+✔ corruption affects routes, extra spawn and recovery (11.108616ms)
+✔ reject invalid nested indexes, impossible seals and data types (8.226068ms)
+✔ invalid local configuration falls back safely (1.736386ms)
+✔ lift interlock and return, bridge access persisted (206.776802ms)
+✔ enemy projectile cannot cross gate and moving away cancels melee hit (12.223741ms)
+✔ runic error, locked exit, victory unavailable before boss (62.258796ms)
+✔ first region portal with no combat preserves HP (1.032492ms)
+✔ six mirror pairs require both western passages and travel both ways (7.690373ms)
+✔ no skill points spent twice and supplies have cooldown (0.589285ms)
+✔ first crossing via movement, loot, real combat, runes, gate, boss and passage (193.927422ms)
+✔ parry, backstab, evasion, combat timing (0.957421ms)
+✔ a closed door blocks a strike (15.657497ms)
+✔ talk, secret, magic cast, repair, stone and altar (62.230359ms)
+✔ no tunnelling and steps (9.851431ms)
+✔ barriers & detour (23.144358ms)
+pilgrimage 1 144 20 8
+pilgrimage 2 180 40 16
+pilgrimage 3 216 60 24
+pilgrimage 4 240 80 33
+pilgrimage 5 264 100 41
+pilgrimage 6 288 100 49
+pilgrimage 7 312 100 58
+pilgrimage 8 336 100 66
+pilgrimage 9 360 100 74
+pilgrimage 10 384 100 83
+pilgrimage 11 408 100 91
+pilgrimage 12 264 100 99
+✔ pilgrimage · every crypt and relic, quest returns, alternate endings (2205.989532ms)
+✔ all 195 catalog entries can be granted and saved, every gear type can be selected (118.116584ms)
+✔ ranged skill, attack wind-up, mana and heavy damage (5.071797ms)
+✔ all 20 boss phase changes and cues during combat (31.485832ms)
+✔ all 12 recovered stories are complete in both languages (6.246981ms)
+✔ state validation, slot backup, migration (7.235983ms)
+✔ inventory (0.322389ms)
+✔ paths in El Umbral de los Exiliados|The Exiles’ Threshold (42.856883ms)
+✔ paths in Las Catacumbas del Rey Ciego|Catacombs of the Blind King (26.510303ms)
+✔ paths in El Bosque de Piedra|The Stone Forest (19.479068ms)
+✔ paths in La Ciudad Sumergida|The Drowned City (13.362922ms)
+✔ paths in El Monasterio de las Lenguas Muertas|Monastery of Dead Tongues (9.991438ms)
+✔ paths in Las Minas del Dios Dormido|Mines of the Sleeping God (6.409071ms)
+✔ paths in El Jardín de los Cadáveres|The Corpse Garden (6.535349ms)
+✔ paths in La Biblioteca de los Nombres Perdidos|Library of Lost Names (7.368435ms)
+✔ paths in El Palacio de las Mil Sombras|Palace of a Thousand Shadows (8.363402ms)
+✔ paths in El Mar Interior|The Inland Sea (9.796129ms)
+✔ paths in La Catedral Invertida|The Inverted Cathedral (8.345265ms)
+✔ paths in El Corazón Bajo el Mundo|The Heart Beneath the World (8.05268ms)
+ℹ tests 36
+ℹ suites 0
+ℹ pass 36
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2498.321673

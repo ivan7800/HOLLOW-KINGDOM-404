@@ -1,0 +1,371 @@
+import * as T from 'three'
+import { TAU, dist, clamp, random } from './math.js'
+import { height, cell } from './physics.js'
+import { palette } from './materials.js'
+import { Forms, figure, animate, handModel } from './models.js'
+import { architecture, skyDome } from './env.js'
+import { items } from '../data/items.js'
+function prop(f, scene, o, w) {
+  let k = o.kind,
+    p = f.group(scene, o.x, o.y, o.z),
+    v = o.val
+  let a = (...args) => f.part(p, ...args),
+    box = (...args) => a('box', ...args),
+    glow = (key, y, r) => f.glow(p, key, 0, y, 0, r)
+  if (k === 'link') {
+    p.rotation.y = Math.PI / 2
+    box('black', 0, 1.65, 0, 1.94, 3.29, 0.32)
+    a('ring', 'gold', 0, 1.67, 0.2, 1.72, 2.86, 0.74)
+    a('ring', 'violet', 0, 1.67, 0.19, 1.5, 2.67, 0.58)
+    a('gem', 'violet', 0, 1.6, 0.24, 0.37, 1.57, 0.12)
+    glow('aura', 1.58, 2)
+  } else if (k === 'npc') {
+    let m = figure(f, p, 2, false, false, true, v)
+    m.root.scale.setScalar(1.12)
+    p.userData.npc = m
+    a('gem', 'fire', 0, 2.8, 0, 0.118, 0.32, 0.118)
+  } else if (['gate', 'next', 'back', 'mist', 'veil'].includes(k)) {
+    p.rotation.y = k === 'mist' || k === 'veil' ? 1.57 : k === 'back' ? Math.PI : 0
+    if (k === 'mist' || k === 'veil') {
+      box(k === 'veil' ? 'dark' : 'stone', 0, 2.6, 0, 2.65, 5.2, 0.53)
+      a('ring', k === 'veil' ? 'violet' : 'bronze', 0, 1.55, 0.29, 1.1, 1.1, 0.5)
+    } else {
+      box('black', 0, 2.57, 0, 2.72, 5.14, 0.34)
+      for (let s of [-1, 1]) {
+        box('flag', s * 0.63, 2.2, 0.17, 1.12, 4.25, 0.04)
+        box('gold', s * 1.27, 2.4, 0.23, 0.09, 4.8, 0.111)
+        for (let j = 0; j < 4; j++) box('bronze', s * 0.8, 0.37 + j * 1.16, 0.235, 1.02, 0.09, 0.14)
+      }
+      for (let r of [1.25, 1.61, 2.1])
+        a('ring', r === 1.61 ? 'light' : 'gold', 0, 2.45, 0.27, r, r, 0.87)
+      a('gem', 'gold', 0, 2.42, 0.38, 0.39, 3.76, 0.28)
+      a('gem', 'light', 0, 2.42, 0.49, 0.22, 0.74, 0.23)
+      glow('aura', 2.4, 3)
+    }
+  } else if (k === 'chest') {
+    box('wood', 0, 0.34, 0, 1.42, 0.68, 0.82)
+    box('rust', 0, 0.708, 0, 1.36, 0.21, 0.8)
+    for (let x of [-0.56, 0, 0.56]) box('bronze', x, 0.47, 0, 0.114, 0.82, 0.87)
+    box('gold', 0, 0.54, 0.44, 0.21, 0.29, 0.078)
+    a('gem', 'fire', 0, 1.24, 0, 0.1, 0.22, 0.1)
+    glow('halo', 1.18, 1.42)
+  } else if (k === 'trap') {
+    a('ring', 'red', 0, 0.048, 0, 1.68, 1.68, 0.84, 0, 0, 1.57)
+    for (let i = 0; i < 7; i++)
+      a('cone', 'steel', 0.44 * Math.cos(i), 0.21, 0.44 * Math.sin(i), 0.18, 0.48, 0.18)
+  } else if (k === 'lift') {
+    a('post', 'wood', 0, 0.06, 0, 2.46, 0.16, 2.46)
+    a('ring', 'gold', 0, 0.148, 0, 2, 2, 0.5, 0, 0, 1.57)
+    for (let x of [-1, 1]) {
+      box('bronze', x, 3.4, 0, 0.085, 7, 0.09)
+      a('gem', 'light', x, 1.5, 0, 0.19, 0.37, 0.19)
+    }
+  } else if (k === 'cache' || k === 'key') {
+    let c = k === 'key' ? 'fire' : 'light'
+    a('gem', c, 0, 0.69, 0, 0.2, 0.59, 0.18)
+    a('ring', 'gold', 0, 0.97, 0, 0.24, 0.24, 0.21)
+    glow(k === 'key' ? 'halo' : 'aura', 0.74, 1.32)
+  } else {
+    a('post', 'stone', 0, 0.52, 0, 0.65, 1, 0.65)
+    a('post', 'pale', 0, 0.14, 0, 1.08, 0.28, 1.08)
+    a('bowl', 'bronze', 0, 1, 0, 0.91, 0.26, 0.91)
+    if (['tablet', 'hint'].includes(k)) {
+      box('pale', 0, 1.38, 0, 1.12, 0.86, 0.21, 0, 0, -0.49)
+      for (let j = 0; j < 5; j++)
+        box('gold', 0, 1.57 - j * 0.11, 0.04 + j * 0.058, 0.79 - j * 0.045, 0.033, 0.04)
+    } else if (k === 'lever') {
+      a('post', 'gold', 0, 1.42, 0, 0.125, 0.9, 0.118, 0.53)
+      a('rock', 'fire', -0.22, 1.8, 0, 0.21, 0.21, 0.21)
+    } else {
+      let m = k === 'altar' ? 'hot' : k === 'stone' ? 'violet' : k === 'rune' ? 'fire' : 'light'
+      if (k === 'rune')
+        for (let i = 0; i < v; i++)
+          a('gem', 'fire', (i - (v - 1) / 2) * 0.24, 1.69, 0, 0.16, 0.62, 0.14)
+      else a('gem', m, 0, 1.68, 0, 0.41, 0.91, 0.41)
+      a('ring', 'gold', 0, 1.68, 0, 1.24, 1.24, 0.84)
+      glow(k === 'altar' || k === 'rune' ? 'halo' : 'aura', 1.7, 2.5)
+      if (k === 'altar')
+        for (let j = 0; j < 7; j++) {
+          let x = Math.cos(j * 2) * 0.61,
+            z = Math.sin(j * 2) * 0.61
+          a('post', 'bone', x, 0.4, z, 0.15, 0.7, 0.15)
+          a('gem', 'hot', x, 0.82, z, 0.09, 0.23, 0.09)
+        }
+    }
+  }
+  a('plane', 'ao', 0, 0.034, 0, 1.95, 1.95, 1, 0, 0, -1.57)
+  return p
+}
+function dispose(root) {
+  let used = new Set()
+  root?.traverse((m) => {
+    if (m.isInstancedMesh) m.dispose()
+    if (m.geometry) used.add(m.geometry)
+    if (m.material) {
+      used.add(m.material)
+      if (m.material.map) used.add(m.material.map)
+    }
+  })
+  for (let u of used) u.dispose()
+}
+export class Renderer {
+  constructor(canvas, cfg) {
+    this.cfg = cfg
+    this.renderer = new T.WebGLRenderer({
+      canvas,
+      alpha: false,
+      powerPreference: 'high-performance',
+      antialias: false,
+    })
+    this.renderer.autoClear = false
+    this.renderer.info.autoReset = false
+    this.canvas = canvas
+    this.camera = new T.PerspectiveCamera(71, 1, 0.046, 190)
+    this.hcam = new T.PerspectiveCamera(65, 1, 0.01, 6)
+    this.frames = 0
+    this.resize()
+  }
+  resize() {
+    let c = this.cfg,
+      m = c.quality,
+      scale = c.scale / 100
+    let ratio = Math.min(devicePixelRatio, 1.65, [580, 1152, 1600, 2560, 850][m] / innerWidth) * scale
+    this.renderer.setPixelRatio(ratio)
+    this.renderer.setSize(innerWidth, innerHeight, false)
+    for (let cam of [this.camera, this.hcam]) {
+      cam.aspect = innerWidth / innerHeight
+      if (cam === this.camera) cam.fov = c.fov
+      cam.updateProjectionMatrix()
+    }
+    this.canvas.style.imageRendering = m === 0 ? 'pixelated' : 'auto'
+    this.canvas.style.filter =
+      'brightness(' +
+      c.brightness +
+      '%) ' +
+      [
+        'contrast(1.2) saturate(.77)',
+        'contrast(1.06)',
+        'saturate(.9) contrast(1.12)',
+        'none',
+        'contrast(1.02)',
+      ][m].replace('none', '')
+  }
+  load(g) {
+    dispose(this.scene)
+    dispose(this.hands)
+    let w = (this.w = g.w),
+      sc = (this.scene = new T.Scene()),
+      f = (this.f = new Forms(palette(w)))
+    sc.fog = new T.FogExp2(w.sky, 0.028)
+    this.sky = skyDome(sc, w)
+    sc.add(
+      new T.HemisphereLight(
+        0xd5e9ff,
+        0x9e8070,
+        ['mine', 'crypts', 'heart'].includes(w.theme) ? 0.93 : 1.39,
+      ),
+    )
+    let sun = new T.DirectionalLight(
+      0xffedd3,
+      [1.72, 0.74, 1.23, 1.59, 1.66, 0.85, 1.19, 1.07, 1.22, 1.13, 2.1, 0.95][w.id],
+    )
+    sun.position.set(8, 14, -7)
+    sc.add(sun)
+    this.lights = Array.from({ length: 4 }, () => {
+      let a = new T.PointLight(0xff9032, 19, 8, 1.72)
+      sc.add(a)
+      return a
+    })
+    this.env = architecture(f, sc, w)
+    this.objects = w.objects.map((o) => prop(f, sc, o, w))
+    this.actors = new Map()
+    this.balls = []
+    this.hands = new T.Scene()
+    this.hands.add(new T.HemisphereLight(0xffedcd, 0x738896, 1.8))
+    let hl = new T.DirectionalLight(0xffffff, 2.28)
+    hl.position.set(-2, 4, 2)
+    this.hands.add(hl)
+    this.hand = null
+    this.style = -1
+    this.handRoot = f.group(this.hands)
+    this.eye = height(g.s.z)
+    let rng = random(700),
+      points = []
+    for (let i = 0; i < 2300; i++) points.push(rng() * 110 - 55, rng() * 12, rng() * 100 - 78)
+    let geo = new T.BufferGeometry()
+    geo.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+    this.dust = new T.Points(
+      geo,
+      new T.PointsMaterial({
+        color: 0xffdb98,
+        size: 0.052,
+        opacity: 0.7,
+        transparent: true,
+        depthWrite: false,
+      }),
+    )
+    sc.add(this.dust)
+    let water = new T.Mesh(
+      new T.PlaneGeometry(230, 230),
+      new T.ShaderMaterial({
+        uniforms: { time: { value: 0 }, tint: { value: new T.Color(w.sky) } },
+        vertexShader:
+          'varying vec3 pos;void main(){pos=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);}',
+        fragmentShader: `varying vec3 pos; uniform float time; uniform vec3 tint;void main(){vec3 r=normalize(pos-cameraPosition);float k=sin(pos.z*13.+sin(pos.x*3.+time)+time)*sin(pos.x*4.+time*.63);float a=abs(r.x-.19+k*.13);vec3 c=mix(tint*.18,tint,.24+k*.21)+vec3(1.,.73,.43)*.02/(a+.016);gl_FragColor=vec4(mix(c,tint,smoothstep(8.,54.,distance(pos,cameraPosition))),1.);
+ #include <colorspace_fragment>
+ }`,
+      }),
+    )
+    water.rotation.x = -Math.PI / 2
+    water.position.set(0, w.hazard === 'water' ? 1.382 : w.hazard === 'tide' ? 1.02 : -1.9, -30)
+    sc.add(water)
+    this.water = water
+  }
+  draw(g, t, dt) {
+    if (g.w !== this.w) this.load(g)
+    const p = g.s,
+      sc = this.scene,
+      f = this.f,
+      cfg = this.cfg,
+      env = this.env,
+      w = g.w,
+      cam = this.camera
+    let x = p.x,
+      z = p.z,
+      y = height(z),
+      ride = g.ride
+    if (ride) {
+      let a = 0.5 - 0.5 * Math.cos(Math.PI * ride.t)
+      x += (ride.to.x - x) * a
+      z += (ride.to.z - z) * a
+      y = height(z) + Math.sin(ride.t * Math.PI) * 6
+    }
+    this.eye += (y - this.eye) * (1 - Math.exp(-dt * 18))
+    let bob = g.moving ? (Math.sin(g.walked * 3.4) * cfg.bob) / 100 : 0
+    cam.position.set(x, this.eye + 1.63 + bob * 0.047 - g.dodge * 0.36, z)
+    cam.rotation.set(p.pitch, -p.yaw, bob * 0.012, 'YXZ')
+    this.sky.position.copy(cam.position)
+    this.dust.position.y = Math.sin(t * 0.42)
+    this.dust.position.x = Math.sin(t * 0.26) * 2
+    this.dust.visible = cfg.quality !== 4
+    this.water.material.uniforms.time.value = t
+    this.water.visible = cfg.quality !== 4 || w.hazard === 'water' || w.hazard === 'tide'
+    sc.fog.density =
+      (cfg.quality === 4 ? 0.014 : 0) +
+      [0.03, 0.053, 0.046, 0.034, 0.033, 0.061, 0.043, 0.046, 0.042, 0.041, 0.029, 0.051][w.id] +
+      p.corruption * 0.000068
+    env.bridge.visible = g.r.bridge
+    for (let chunk of sc.children)
+      if (chunk.isInstancedMesh) {
+        let pos = chunk.boundingSphere.center
+        chunk.visible =
+          dist(p, pos) <
+          (chunk.userData.detail ? (cfg.quality === 4 ? 14 : 34) : cfg.quality === 4 ? 37 : 68) +
+            chunk.boundingSphere.radius
+      }
+    for (let a of env.flames) {
+      a.p.visible = dist(a.p.position, p) < 32
+      a.p.scale.y =
+        a.size *
+        (1 + 0.13 * Math.sin(t * 14 + a.p.position.x) + 0.13 * Math.sin(t * 8 + a.p.position.z))
+      a.halo.scale.setScalar(4 + 0.6 * Math.sin(t * 11 + a.p.position.z))
+    }
+    env.lamps.sort((a, b) => dist(a, p) - dist(b, p))
+    this.lights.forEach((l, i) => {
+      l.visible = cfg.quality !== 4 || i === 0 || i === 3
+      let o = env.lamps[i]
+      l.position.set(o.x, o.y, o.z)
+      l.intensity = i === 3 ? 3 : 20 + Math.sin(t * 15 + i) * 2
+      l.color.setHex(i === 3 ? w.glow : 0xff8528)
+      if (i === 3) l.position.copy(cam.position)
+    })
+    for (let o of w.objects) {
+      let m = this.objects[o.id]
+      m.visible = !g.spent(o) && dist(p, o) < 41
+      if (!m.visible) continue
+      if (o.kind === 'cache') {
+        m.visible = g.echo > 0 || dist(p, o) < (o.val === 4 ? 3.1 : 7) + p.attrs[6] * 1.25
+        m.rotation.y = t
+        m.position.y = o.y + 0.11 * Math.sin(t * 2)
+      }
+      if (o.kind === 'npc') {
+        m.rotation.y = Math.atan2(p.x - o.x, p.z - o.z)
+        m.userData.npc.head.rotation.x = Math.sin(t) * 0.13
+      }
+      if (o.kind === 'lift') {
+        m.position.set(o.x, o.y, o.z)
+        if (ride && o === ride.to) m.position.set(x, y, z)
+      }
+      if (o.kind === 'rune') m.rotation.y = t * 0.8
+    }
+    for (let e of g.mobs) {
+      let m = this.actors.get(e)
+      if (!m) {
+        m = figure(f, sc, e.shape, !!e.boss, false, false, e.n)
+        m.glow = f.glow(m.root, 'wrath', 0, e.boss ? 2.9 : 1.63, 0, 2)
+        f.part(m.root, 'plane', 'ao', 0, 0.035, 0, e.boss ? 4 : 2, e.boss ? 4 : 2, 1, 0, 0, -1.57)
+        this.actors.set(e, m)
+      }
+      if (dist(e, p) > (cfg.quality === 4 ? 17 : 27)) {
+        m.root.visible = false
+        continue
+      }
+      m.root.position.set(e.x, height(e.z), e.z)
+      animate(m, e, t)
+    }
+    let shots = [...g.bolts, ...g.fields]
+    for (let i = 0; i < Math.max(shots.length, this.balls.length); i++) {
+      let b = shots[i],
+        m = this.balls[i]
+      if (!m) {
+        m = f.group(sc)
+        f.part(m, 'gem', 'light', 0, 0, 0, 0.27, 0.27, 0.41)
+        f.glow(m, 'halo', 0, 0, 0, 1.54)
+        this.balls.push(m)
+      }
+      m.visible = !!b
+      if (b) {
+        m.position.set(b.x, b.y ?? height(b.z) + 0.07, b.z)
+        m.scale.set(1, b.r ? 0.03 : 1, 1)
+        if (b.r) m.scale.set((2 * b.r) / 0.27, 0.03, (2 * b.r) / 0.41)
+        m.children[0].material = f.mat[b.own ? 'light' : 'red']
+        m.rotation.y = t * 6
+      }
+    }
+    let style = items[p.gear[0]].style
+    if (style !== this.style) {
+      this.handRoot.clear()
+      this.hand = handModel(f, this.handRoot, style)
+      this.style = style
+    }
+    let { weapon, shield } = this.hand,
+      hit = g.attack,
+      frac = hit ? 1 - hit.left / hit.t : 0,
+      sw = Math.sin(frac * Math.PI),
+      heavy = hit?.mode === 'heavy',
+      wide = clamp(cam.aspect / 1.6, 0.52, 1.4)
+    weapon.position.set(
+      (0.52 - sw * 0.55) * wide,
+      -0.415 + bob * 0.018 + sw * 0.17 - g.charge * 0.045,
+      -0.68 - sw * 0.15,
+    )
+    weapon.rotation.set(
+      -0.81 - sw * 0.83 + g.charge * 0.55,
+      -0.18,
+      style === 2 ? -0.21 : -0.22 + sw * (heavy ? 1.43 : 1.23) - g.charge * 0.43,
+      'ZXY',
+    )
+    shield.position.set(
+      (g.block ? -0.28 : -0.57) * wide,
+      (g.block ? -0.21 : -0.51) - bob * 0.012,
+      -0.64,
+    )
+    shield.rotation.set(-0.24, 0.52, 0)
+    this.renderer.info.reset()
+    this.renderer.clear()
+    this.renderer.render(sc, cam)
+    this.renderer.clearDepth()
+    this.renderer.render(this.hands, this.hcam)
+    this.frames++
+  }
+}

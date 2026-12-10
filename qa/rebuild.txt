@@ -1,0 +1,6 @@
+Reproducción limpia · 10-12-2026
+Node.js 24.22.3. Copia nueva de src, data, public, tests, tools, package.json y package-lock.json.
+npm ci --no-audit --no-fund ejecutado. 8 paquetes instalados.
+npm run verify ejecutado. Validador de catálogo correcto. 36/36 pruebas de lógica.
+cmp de dist/hollow.js, dist/sw.js y release/HOLLOW-KINGDOM-404-v0.9.0.html devolvió 0 en cada caso.
+El constructor de esbuild usó el binario nativo del paquete específico de Linux. Hubo avisos de npm sobre la configuración de proxy y la política de postinstall.

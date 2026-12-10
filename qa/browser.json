@@ -1,0 +1,57 @@
+{
+  "engine": "141.0.7390.0",
+  "checks": [
+    "WebGL2 boot, local fonts, new game",
+    "movement, inventory, pause on blur",
+    "synthetic standard pad menu navigation A, B, down, Start",
+    "resize 16:10, 1080p, 1440p, 1024",
+    "12 region loads, GPU scene creation and screenshots (QA positioning)",
+    "death screen and respawn",
+    "release, no QA globals, Pages prefix, PWA offline reload, Continue",
+    "file URL boot and English",
+    "zero resource and runtime errors"
+  ],
+  "errors": [],
+  "benchmark": [
+    {
+      "quality": 4,
+      "triangles": 47648,
+      "draws": 274,
+      "adapter": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "internal": [
+        765,
+        430
+      ],
+      "frames": 14,
+      "elapsed_ms": 5102,
+      "fps": 2.7440219521756175
+    },
+    {
+      "quality": 2,
+      "triangles": 79144,
+      "draws": 414,
+      "adapter": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "internal": [
+        1440,
+        810
+      ],
+      "frames": 14,
+      "elapsed_ms": 4827.5,
+      "fps": 2.900051786639047
+    },
+    {
+      "quality": 3,
+      "triangles": 79144,
+      "draws": 414,
+      "adapter": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "internal": [
+        1920,
+        1080
+      ],
+      "frames": 14,
+      "elapsed_ms": 7131.79999999993,
+      "fps": 1.9630387840377095
+    }
+  ],
+  "passed": true
+}
