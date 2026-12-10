@@ -43,6 +43,10 @@ En dispositivos de puntero táctil, la interfaz se activa automáticamente duran
 
 Esta primera implementación requiere aceptación física en iPhone/iPad y mandos. La simulación y las pruebas de lógica no certifican Safari móvil real.
 
+### Rendimiento (desarrollo)
+
+Configuración permite activar resolución adaptativa y seleccionar un objetivo de 30, 40, 50 o 60 FPS. El ajuste modifica únicamente la resolución interna, dentro de un factor de 55–100 % de la escala configurada; no garantiza la tasa objetivo. Por defecto está desactivado. En móvil comienza con Bajo consumo y prueba el objetivo 30 FPS. Consulta docs/PERFORMANCE-REPORT.md para las limitaciones de medición.
+
 ### Servir el juego y reproducir las pruebas
 
 Para jugar mediante HTTP con Node.js 24, desde la carpeta raíz ejecuta lo siguiente. El servidor se limita al equipo local.

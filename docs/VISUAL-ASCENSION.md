@@ -6,3 +6,6 @@ Original deterministic art profiles for all twelve existing region themes; mason
 Remaining: architecture silhouette and level design, richer enemy/weapon models, animation, lighting and atmosphere, actual artistic review and performance budgets. This is not a finished Visual Ascension phase.
 
 CI will retain fresh region and UI screenshots plus browser and portable reports as an Actions artifact after successful checks (7 days). Do not use committed historical screenshots as evidence of this pass.
+
+## Pass 2 — weapons and flame silhouette
+Reviewed 12 fresh actual screenshots from run 48653594888 (artifact 16459509750). Strong region tint, but similar masonry silhouette, angular flames and simplified weapons. Merged Performance Engine base into the branch; new shared low-poly curved flame meshes, animated sway, forged diamond-section blade, curved axe head and rounded wooden shield. No gameplay or collision change; no new per-torch mesh draw calls, weapon parts reduced. Additional geometry vertices require real QA. Captures for this pass pending.

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { TAU } from './math.js'
+import { flameGeometry, bladeGeometry, axeGeometry } from './art-geometry.js'
 export class Forms {
   constructor(materials) {
     this.mat = materials
@@ -14,6 +15,10 @@ export class Forms {
       bowl: new T.CylinderGeometry(0.5, 0.23, 1, 8),
       ring: new T.TorusGeometry(0.48, 0.028, 5, 24),
       ball: new T.SphereGeometry(0.5, 9, 7),
+      flame: flameGeometry(),
+      blade: bladeGeometry(),
+      axe: axeGeometry(),
+      shield: new T.CylinderGeometry(.5,.5,1,24),
     }
   }
   group(parent, x = 0, y = 0, z = 0) {
@@ -255,27 +260,16 @@ export function handModel(f, p, style) {
     if (axe || staff) {
       a('post', 'wood', 0, 0.45, 0, 0.049, 0.81, 0.05)
       for (let i = 0; i < 3; i++) a('post', 'gold', 0, 0.67 + 0.063 * i, 0, 0.061, 0.031, 0.064)
-      a('gem', axe ? 'steel' : 'light', 0, 0.76, 0, axe ? 0.394 : 0.128, 0.35, 0.127)
+      if (axe) a('axe', 'steel', .12, .76, 0, .35, .37, .16)
+      else a('gem', 'light', 0, .76, 0, .128, .35, .127)
       a('ring', 'gold', 0, 0.76, 0, 0.244, 0.294, 0.26)
     } else {
-      a('bowl', 'steel', 0, 0.06 + blade * 0.43, 0, 0.054, blade * 0.86, 0.024, Math.PI)
-      a('cone', 'white', 0, 0.06 + blade * 0.91, 0, 0.029, blade * 0.14, 0.013)
-      for (let s of [-1, 1])
-        a(
-          'box',
-          s === 1 ? 'white' : 'slate',
-          s * 0.018,
-          0.06 + blade * 0.43,
-          0.009,
-          0.009,
-          blade * 0.85,
-          0.005,
-          s * 0.014,
-        )
+      a('blade', 'steel', 0, .06, 0, style === 4 ? .065 : .078, blade, .026)
+      a('box', 'slate', 0, .06 + blade*.39, .012, .012, blade*.59, .003)
       for (let i = 0; i < 6; i++) a('gem', 'gold', 0, 0.16 + i * 0.034, 0.014, 0.012, 0.024, 0.007)
     }
   }
-  f.part(shield, 'post', 'slate', 0, 0, 0, 0.67, 0.047, 0.67, 0, 0, 1.57)
+  f.part(shield, 'shield', 'wood', 0, 0, 0, 0.67, 0.047, 0.67, 0, 0, 1.57)
   for (let r of [0.65, 0.59, 0.35]) f.part(shield, 'ring', 'gold', 0, 0, 0.026, r, r, 0.42)
   for (let j = 0; j < 12; j++)
     f.part(
