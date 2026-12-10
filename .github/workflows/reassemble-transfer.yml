@@ -1,0 +1,26 @@
+name: Reassemble verified release files
+on:
+  push:
+    branches: ['transfer/v0.9.0']
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reassemble and verify Git blobs
+        run: |
+          set -eu
+          mkdir -p release docs
+          cat transfer-chunks/html-* > release/HOLLOW-KINGDOM-404-v0.9.0.html
+          cat transfer-chunks/art-* > docs/BOX-ART.png
+          test "$(git hash-object release/HOLLOW-KINGDOM-404-v0.9.0.html)" = e91cd1f54194488ee8679d15587dbf213bc03f47
+          test "$(git hash-object docs/BOX-ART.png)" = d1a289536d0ef89cb15ce1219388bdddccc73531
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add release/HOLLOW-KINGDOM-404-v0.9.0.html docs/BOX-ART.png
+          if ! git diff --cached --quiet; then
+            git commit -m "Reassemble and verify original v0.9.0 files"
+            git push origin HEAD:refs/heads/transfer/v0.9.0
+          fi

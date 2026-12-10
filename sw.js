@@ -1,4 +1,0 @@
-const prefix='hk404-'+self.registration.scope+'-',current=prefix+'033db563ca2cf6',files=["./","./THREE-LICENSE.txt","./art/cover.png","./fonts/cinzel-LICENSE.txt","./fonts/cinzel.woff2","./fonts/eb-garamond-LICENSE.txt","./fonts/eb-garamond.woff2","./fonts/inter-LICENSE.txt","./fonts/inter.woff2","./hollow.js","./icon-192.png","./icon-512.png","./icon.svg","./index.html","./manifest.webmanifest","./style.css"]
-self.oninstall=e=>e.waitUntil(caches.open(current).then(c=>c.addAll(files)).then(()=>self.skipWaiting()))
-self.onactivate=e=>e.waitUntil(caches.keys().then(list=>Promise.all(list.filter(k=>k.startsWith(prefix)&&k!==current).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))
-self.onfetch=e=>{if(e.request.method==='GET'&&e.request.url.startsWith(self.registration.scope))e.respondWith(caches.open(current).then(async c=>await c.match(e.request,{ignoreSearch:true})||fetch(e.request)))}
