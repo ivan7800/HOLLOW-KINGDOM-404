@@ -557,3 +557,49 @@ main:has(.panel) .panel {
     font-size: 0.74em;
   }
 }
+
+/* Safe-area-aware touch layer; leaves desktop layout unchanged. */
+#touch-controls {
+  position: fixed; inset: 0; z-index: 4; pointer-events: none;
+  --touch-size: 1; --touch-opacity: .7;
+  --touch-button: clamp(42px, calc(48px * var(--touch-size)), 66px);
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+#touch-controls .hk-look {
+  position: absolute; inset: 0 0 0 43%; pointer-events: auto; touch-action: none;
+}
+#touch-controls .hk-stick {
+  position:absolute; left: max(14px, env(safe-area-inset-left)); bottom:max(14px, env(safe-area-inset-bottom));
+  width:clamp(92px,calc(112px * var(--touch-size)),150px); aspect-ratio:1;
+  border:1px solid #d9ba86a0; border-radius:50%; background:#151c20a0;
+  display:grid; place-items:center; pointer-events:auto; touch-action:none; opacity:var(--touch-opacity);
+}
+.hk-knob { width:43%; aspect-ratio:1; border-radius:50%; border:1px solid #e8cf99; background:#997c50a0; pointer-events:none; }
+.hk-touch-actions,.hk-touch-menu { position:absolute; display:grid; gap:4px; pointer-events:none; }
+.hk-touch-actions { right:max(8px,env(safe-area-inset-right)); bottom:max(8px,env(safe-area-inset-bottom)); grid-template-columns:repeat(3,var(--touch-button)); }
+.hk-touch-menu { top:max(6px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); grid-template-columns:repeat(6, minmax(44px,auto)); }
+#touch-controls button {
+  min-height:42px; height:var(--touch-button); padding:3px; justify-content:center; text-align:center;
+  border:1px solid #d9ba86a0; border-radius:9px; background:#101719e6;
+  color:#fff1cf; font:600 clamp(10px,1.5vw,14px)/1.1 Inter,sans-serif;
+  pointer-events:auto; touch-action:none; opacity:var(--touch-opacity);
+}
+#touch-controls .hk-touch-menu button { height:36px; min-height:36px; padding:3px 6px; }
+#touch-controls button.hk-held { opacity:1; background:#846638; box-shadow:inset 0 0 0 1px #e6cb99; }
+#touch-controls.hk-left-hand .hk-stick { left:auto; right:max(14px,env(safe-area-inset-right)); }
+#touch-controls.hk-left-hand .hk-touch-actions { right:auto; left:max(8px,env(safe-area-inset-left)); }
+#touch-controls.hk-left-hand .hk-look { inset:0 43% 0 0; }
+.hk-touch-playing #hud #vitals, .hk-touch-playing #hud #goal { top:max(52px,calc(env(safe-area-inset-top) + 46px)); }
+.hk-touch-playing #hud #quick { bottom: max(145px,calc(env(safe-area-inset-bottom) + 142px)); font-size:.8em; }
+.hk-touch-playing #hud #tip { display:none; }
+.hk-touch-playing #hud #prompt { top:64%; max-width:55%; padding:.35em; }
+.hk-touch-playing #hud #msg { top:55%; max-width:60%; }
+.hk-touch-playing #hud #enemy { top:74%; width:30%; }
+@media (orientation:portrait) {
+  #touch-controls .hk-look { inset:0 0 0 35%; }
+  #touch-controls.hk-left-hand .hk-look { inset:0 35% 0 0; }
+  #touch-controls .hk-touch-menu { width:calc(100% - 16px); grid-template-columns:repeat(6,minmax(0,1fr)); }
+  #touch-controls .hk-touch-menu button { min-width:0; font-size:10px; }
+  .hk-touch-playing #hud #goal { max-width:42vw; font-size:.8em; }
+  .hk-touch-playing #hud #vitals { font-size:.75em; }
+}

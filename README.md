@@ -37,6 +37,12 @@ No hacen falta Node, una cuenta ni conexión para jugar al archivo portátil. Se
 
 En el navegador, el mando requiere asignación estándar de Gamepad API. Prueba con el mando conectado antes del arranque y pulsa un botón. La selección de archivos para importar usa el cuadro de diálogo del sistema. En Steam Deck, prueba primero el perfil de bajo consumo con la escala al 80 %. Se han simulado botones en pruebas. La compatibilidad física queda pendiente.
 
+### Entrada táctil (candidata de desarrollo)
+
+En dispositivos de puntero táctil, la interfaz se activa automáticamente durante la partida. En Configuración se puede forzar o desactivar, cambiar tamaño, opacidad, sensibilidad y modo zurdo. Arrastra en la zona de cámara y usa el joystick y los botones simultáneamente. El ataque fuerte se mantiene y suelta; el bloqueo se mantiene. Los menús normales se manejan tocando sus botones. También se puede ajustar la zona muerta y sensibilidad de mando.
+
+Esta primera implementación requiere aceptación física en iPhone/iPad y mandos. La simulación y las pruebas de lógica no certifican Safari móvil real.
+
 ### Servir el juego y reproducir las pruebas
 
 Para jugar mediante HTTP con Node.js 24, desde la carpeta raíz ejecuta lo siguiente. El servidor se limita al equipo local.

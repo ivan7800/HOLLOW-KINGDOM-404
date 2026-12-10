@@ -112,6 +112,7 @@ function apply() {
     localStorage.setItem('hk404.config', JSON.stringify(cfg))
   } catch {}
   sound.vol()
+  controls?.touch.sync()
   view?.resize()
 }
 function write(slot = 0) {
@@ -189,6 +190,7 @@ function play() {
   dom.hidden = true
   dom.innerHTML = ''
   hud.hidden = false
+  controls.touch.sync()
   buttons = []
   lastTick = -1
   sound.init()
@@ -231,6 +233,7 @@ function open(id) {
   hud.hidden = true
   if (document.pointerLockElement) document.exitPointerLock()
   controls?.reset()
+  controls?.touch.sync()
 }
 function button(parent, txt, fn, extra = '', off = false, adjust = null) {
   let b = document.createElement('button')
@@ -461,6 +464,13 @@ function settings(at = 0) {
     ['sub', 'Subtítulos de peligro|Danger captions'],
     ['large', 'Texto grande|Large text'],
     ['invert', 'Invertir eje Y|Invert Y'],
+    ['touch', 'Controles táctiles|Touch controls', [tr('Automático|Auto'), tr('Sí|On'), tr('No|Off')]],
+    ['touchSize', 'Tamaño táctil|Touch size', 80, 120, 10],
+    ['touchOpacity', 'Opacidad táctil|Touch opacity', 25, 100, 5],
+    ['touchSens', 'Sensibilidad táctil|Touch sensitivity', 10, 100, 5],
+    ['leftHand', 'Modo zurdo|Left-handed layout'],
+    ['padDead', 'Zona muerta mando|Controller deadzone', 5, 35, 1],
+    ['padSens', 'Sensibilidad mando|Controller sensitivity', 10, 100, 5],
   ]
   panel(
     'settings',
@@ -1033,7 +1043,8 @@ function updateHUD(now) {
     w = g.w,
     a = stats(s),
     near = g.nearby(),
-    pad = controls.gamepad
+    pad = controls.gamepad,
+    touch = controls.touch.enabled() && !pad
   for (let [k, v] of [
     ['hp', s.life / a.hp],
     ['mp', s.mana / a.mp],
@@ -1053,7 +1064,7 @@ function updateHUD(now) {
   $('zone').style.opacity = now < zoneTime ? 1 : 0
   $('prompt').innerHTML = near
     ? '<kbd>' +
-      (pad ? 'A' : 'E') +
+      (pad ? 'A' : touch ? tr('Usar|Use') : 'E') +
       '</kbd> &nbsp; ' +
       tr(labels[near.kind]) +
       (near.kind === 'rune' ? ' ' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][near.val] : '')
@@ -1062,11 +1073,11 @@ function updateHUD(now) {
   $('reticle').textContent = g.hit ? '✧' : g.charge ? '◆' : g.block ? '◉' : '◇'
   $('quick').innerHTML =
     '<kbd>' +
-    (pad ? 'LT' : 'F') +
+    (pad ? 'LT' : touch ? tr('Magia|Spell') : 'F') +
     '</kbd> ' +
     name(s.gear[4]) +
     '<br><kbd>' +
-    (pad ? 'X' : 'Q') +
+    (pad ? 'X' : touch ? tr('Poción|Potion') : 'Q') +
     '</kbd> ' +
     name(s.gear[5]) +
     ' × ' +
@@ -1088,10 +1099,10 @@ function updateHUD(now) {
       Math.ceil(dist(s, goal)) +
       ' m</b><br>' +
       tr('Mapa |Map ') +
-      (pad ? 'Back' : 'M') +
+      (pad ? 'Back' : touch ? tr('Mapa|Map') : 'M') +
       ' &nbsp; · &nbsp; ' +
       tr('Ayuda |Help ') +
-      (pad ? '→' : 'H')
+      (pad ? '→' : touch ? '?' : 'H')
   }
   let enemy =
     g.boss || g.mobs.find((e) => e.hp > 0 && dist(e, s) < 8 && front(s, e, 0.53) && sight(w, s, e))
@@ -1157,6 +1168,7 @@ function updateHUD(now) {
         ? 'LB bloqueo · B esquiva · RB contraataque|LB block · B dodge · RB riposte'
         : 'Clic der. justo al impacto · Espacio esquiva · Verde = resistencia|Right click on impact · Space dodges · Green = stamina',
     )
+  if (touch) hint = tr('Joystick · desliza para mirar · Usar para interactuar|Stick · drag to look · Use to interact')
   $('tip').textContent = cfg.guide && (!enemy || !w.id) ? hint : ''
   $('hurt').style.opacity = g.flash * 1.9
 }
@@ -1166,6 +1178,7 @@ function frame(now) {
   let dt = Math.min(0.12, (now - prev) / 1000)
   prev = now
   controls.pad()
+  controls.touch.sync()
   if (ui.play()) {
     clock += dt
     while (clock >= 1 / 60 && ui.play()) {
