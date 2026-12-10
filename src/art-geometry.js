@@ -39,6 +39,9 @@ export function bladeGeometry() {
     for(let j=0;j<3;j++){const v=vertices[i+3+j];vertices[i+3+j]=vertices[i+6+j];vertices[i+6+j]=v}
   }
   g.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+  const uv=[]
+  for(let i=0;i<vertices.length;i+=3) uv.push(vertices[i]+vertices[i+2]+.5,vertices[i+1])
+  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   g.computeVertexNormals();g.computeBoundingSphere()
   return g
 }

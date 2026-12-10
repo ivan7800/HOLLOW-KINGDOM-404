@@ -3,6 +3,7 @@ import * as T from 'three'
 import { random, TAU } from './math.js'
 import { U, cell, height } from './physics.js'
 import { figure } from './models.js'
+import { archHeight } from './visual-style.js'
 export function architecture(f, scene, w) {
   const seed = random(1301 + w.id),
     root = new T.Group(),
@@ -37,7 +38,7 @@ export function architecture(f, scene, w) {
         let t = j / 8,
           u = (j + 1) / 8,
           X = (n) => s * wide * Math.cos(n * 1.57),
-          Y = (n) => h + wide * 1.35 * (Math.sin(n * 1.36) + n * 0.23)
+          Y = (n) => archHeight(w.theme,wide,h,n)
         let dx = X(u) - X(t),
           dy = Y(u) - Y(t)
         a(
@@ -68,10 +69,12 @@ export function architecture(f, scene, w) {
         a('box', 'gold', k, h + 0.04, 0.67, 1.45, 0.065, 0.08)
       }
     }
-    a('gem', 'gold', 0, h + wide * 1.6, 0.12, 0.45, 1.1, 0.88)
-    a('ring', 'gold', 0, h + wide * 1.14, 0.07, wide * 0.66, wide * 0.66, 0.41)
-    for (let s of [-1, 1])
-      a('box', 'bronze', s * wide * 0.13, h + wide * 1.14, 0.05, 0.05, wide * 0.72, 0.064, s * 0.69)
+    const crown=archHeight(w.theme,wide,h,1)
+    const sealY=h+(crown-h)*.70
+    a('gem', 'gold', 0, crown, .12, .45, 1.1, .88)
+    a('ring', 'gold', 0, sealY, .07, wide*.66, wide*.66,.41)
+    for (let s of [-1,1])
+      a('box','bronze',s*wide*.13,sealY,.05,.05,wide*.72,.064,s*.69)
   }
   function torch(x, y, z, size = 1) {
     part('post', 'dark', x, y + 0.64 * size, z, 0.27, 1.32 * size, 0.27)

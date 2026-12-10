@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { TAU } from './math.js'
 import { flameGeometry, bladeGeometry, axeGeometry } from './art-geometry.js'
+import { rigProfile, attackPose } from './visual-style.js'
 export class Forms {
   constructor(materials) {
     this.mat = materials
@@ -190,43 +191,53 @@ export function figure(f, p, shape = 0, boss = false, statue = false, npc = fals
       )
     }
   }
+  const rig = rigProfile(shape)
+  if (!npc && !statue) {
+    // Scale rigid mesh children, not the skeleton: preserve joint positions.
+    for(const child of chest.children) if(child.isMesh) child.scale.multiply(new T.Vector3(...rig.chest))
+    for(const child of head.children) if(child.isMesh) child.scale.multiply(new T.Vector3(...rig.head))
+    if (shape === 1 || shape === 5) {
+      // Rear haunch and forward jaw, same reach and collision as before.
+      make(chest,'rock',skin,0,-.05,-.36,.57,.44,.60)
+      make(head,'cone',hard,0,-.12,.39,.22,.37,.25,Math.PI,0,Math.PI/2)
+      for(const arm of arms) arm.position.z += .14
+    } else if (shape === 3) {
+      for(const arm of arms) make(arm,'rock',hard,0,.08,0,.45,.29,.45)
+    } else if (shape === 2 || shape === 6) {
+      make(chest,'ring',trim,0,.10,.26,.38,.48,.42)
+      make(head,'gem',hard,0,.35,-.06,.16,.28,.16)
+    } else if (shape === 4 || shape === 7) {
+      for(const wing of wings) wing.scale.set(shape===4?1.30:.76,shape===4?.9:1.22,1)
+      make(chest,'gem',eye,0,-.13,.24,.16,.34,.12)
+    } else {
+      make(chest,'box',trim,0,-.19,.24,.30,.09,.06)
+    }
+  }
   if (boss) body.scale.setScalar(1.68 + (variant % 3) * 0.12)
   if (animal) {
     legs.forEach((m) => (m.scale.y = 0.55))
   }
-  return { root, body, chest, head, arms, legs, wings, animal, fly }
+  return { root, body, chest, head, arms, legs, wings, animal, fly, rig }
 }
 export function animate(m, e, t) {
-  let moving = ['patrol', 'pursue', 'search'].includes(e.state),
-    wind = e.state === 'wind',
-    sw = e.state === 'recover',
-    dying = e.hp <= 0
-  let phase = t * (e.shape === 1 ? 12 : 6) + e.id,
-    bob = Math.sin(phase)
-  m.root.rotation.y = Math.PI - e.yaw
-  m.body.position.y =
-    (m.fly ? 0.42 + Math.sin(t * 3) * 0.12 : 0) +
-    (moving ? 0.055 * Math.abs(bob) : 0.02 * Math.sin(t * 3))
-  m.body.rotation.x = dying
-    ? -(1.25 - e.dying) * 1.3
-    : wind
-      ? -0.26
-      : sw
-        ? 0.41
-        : e.hit > 0
-          ? -0.35
-          : e.stun > 0
-            ? 0.5
-            : 0
-  m.chest.rotation.y = wind ? 0.39 : sw ? -0.43 : bob * 0.07
-  m.arms.forEach((a, i) => {
-    let s = i === 0 ? 1 : -1
-    a.rotation.x = wind ? -2.32 : sw ? -0.94 : Math.sin(phase) * s * (moving ? 0.52 : 0.035)
-    a.rotation.z = s * (wind ? -0.61 : -0.13)
-    m.legs[i].rotation.x = moving ? -bob * s * 0.54 : 0
-    if (m.wings[i]) m.wings[i].rotation.y = s * Math.sin(t * 6) * 0.59
+  const moving = ['patrol','pursue','search'].includes(e.state)
+  const rig = m.rig || rigProfile(e.shape)
+  const {wind,recover,progress,settle,cast,lunge,sweep}=attackPose(e)
+  const dying=e.hp<=0
+  const phase=t*rig.gait+e.id, bob=Math.sin(phase)
+  const prep=wind ? .30+.70*Math.sin(progress*Math.PI/2) : 0
+  m.root.rotation.y=Math.PI-e.yaw
+  m.body.position.y=(m.fly?.42+Math.sin(t*3)*.12:0)+(moving?.055*Math.abs(bob):.02*Math.sin(t*3))
+  m.body.rotation.x=dying?-(1.25-e.dying)*1.3:wind?(lunge?.28:-.24)*prep:recover?(lunge?-.30:.41)*settle:e.hit>0?-.35:e.stun>0?.5:0
+  m.chest.rotation.y=wind?(sweep?.65:.30)*prep:recover?-(sweep?.75:.43)*settle:bob*.07
+  m.arms.forEach((a,i)=>{
+    const sign=i===0?1:-1
+    a.rotation.x=wind?-(cast?1.38:rig.wind)*prep:recover?-(cast?.56:.94)*settle:Math.sin(phase)*sign*(moving?rig.stride:.035)
+    a.rotation.z=sign*(wind?-(cast?.94:lunge?.28:.61)*prep:-rig.rest)
+    m.legs[i].rotation.x=moving?-bob*sign*rig.stride:wind&&lunge?.24*prep:0
+    if(m.wings[i])m.wings[i].rotation.y=sign*Math.sin(t*(e.shape===4?9:5.5))*(wind?.85:.59)
   })
-  m.head.rotation.z = Math.sin(phase * 0.36) * 0.1
+  m.head.rotation.z=Math.sin(phase*.36)*.1
   m.glow.visible = wind || e.hit > 0
   m.glow.scale.setScalar(wind ? 2 + Math.sin(t * 22) * 0.39 : 1.15)
   m.root.visible = !dying || e.dying > 0

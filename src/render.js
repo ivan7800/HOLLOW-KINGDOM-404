@@ -6,6 +6,7 @@ import { Forms, figure, animate, handModel } from './models.js'
 import { architecture, skyDome } from './env.js'
 import { items } from '../data/items.js'
 import { AdaptiveResolution, renderRatio, distanceSquared, nearestLamps } from './performance.js'
+import { sceneProfile } from './visual-style.js'
 function prop(f, scene, o, w) {
   let k = o.kind,
     p = f.group(scene, o.x, o.y, o.z),
@@ -174,17 +175,18 @@ export class Renderer {
     let w = (this.w = g.w),
       sc = (this.scene = new T.Scene()),
       f = (this.f = new Forms(palette(w)))
+    this.sceneStyle = sceneProfile(w.theme)
     sc.fog = new T.FogExp2(w.sky, 0.028)
     this.sky = skyDome(sc, w)
     sc.add(
       new T.HemisphereLight(
-        0xd5e9ff,
+        this.sceneStyle[3],
         0x9e8070,
         ['mine', 'crypts', 'heart'].includes(w.theme) ? 0.93 : 1.39,
       ),
     )
     let sun = new T.DirectionalLight(
-      0xffedd3,
+      this.sceneStyle[2],
       [1.72, 0.74, 1.23, 1.59, 1.66, 0.85, 1.19, 1.07, 1.22, 1.13, 2.1, 0.95][w.id],
     )
     sun.position.set(8, 14, -7)
@@ -305,7 +307,7 @@ export class Renderer {
       if (!l.visible) return
       l.position.set(o.x, o.y, o.z)
       l.intensity = i === 3 ? 3 : 20 + Math.sin(t * 15 + i) * 2
-      l.color.setHex(i === 3 ? w.glow : 0xff8528)
+      l.color.setHex(i === 3 ? w.glow : this.sceneStyle[4])
       if (i === 3) l.position.copy(cam.position)
     })
     for (let o of w.objects) {
