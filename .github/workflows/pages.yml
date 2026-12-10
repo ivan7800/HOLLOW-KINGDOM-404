@@ -1,5 +1,7 @@
 name: Publish Vaelthar
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -9,7 +11,7 @@ concurrency:
 jobs:
   static:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
@@ -31,7 +33,7 @@ jobs:
           path: dist
   publish:
     needs: static
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       pages: write
       id-token: write
