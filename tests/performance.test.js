@@ -13,6 +13,11 @@ test('adaptive resolution reduces sustained load, recovers slowly and stays boun
   a.reset()
   assert.equal(a.factor,1)
 })
+test('adaptive resolution can respond even to sub-one-FPS frame intervals', () => {
+  const a = new AdaptiveResolution()
+  for (let i=0;i<30;i++) a.observe(1500,30)
+  assert.equal(a.factor,.55)
+})
 test('resolution factor preserves existing profile cap and scales both axes', () => {
   assert.equal(renderRatio(2,1920,4,90),850/1920*.9)
   assert.ok(Math.abs(renderRatio(1,1000,3,100,.55)-.55)<1e-10)

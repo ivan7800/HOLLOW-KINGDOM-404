@@ -186,6 +186,7 @@ function game(s) {
 function play() {
   if (!g) return home()
   page = 'play'
+  if (view) view.lastDraw = 0
   controls.reset()
   dom.hidden = true
   dom.innerHTML = ''
