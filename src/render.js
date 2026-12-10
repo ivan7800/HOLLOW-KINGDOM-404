@@ -397,7 +397,7 @@ export class Renderer {
     if (cfg.adaptive && this.lastDraw && !document.hidden) {
       const interval = now - this.lastDraw
       if (interval > 10000) {
-        // Ignore time spent away from the game (menu, background, debugger).
+        // Ignore very long interruptions; play() resets timing on resume.
         this.adaptive.elapsed = this.adaptive.frames = this.adaptive.good = 0
       } else if (this.adaptive.observe(interval,cfg.targetFps)) this.applyResolution()
     }

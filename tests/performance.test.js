@@ -8,7 +8,11 @@ test('adaptive resolution reduces sustained load, recovers slowly and stays boun
   assert.equal(a.observe(NaN,60),false)
   for(let i=0;i<1200;i++) a.observe(45,60)
   assert.equal(a.factor,.55)
+  // Three 1.8 s good windows and a 0.5 s settling period per +0.05.
+  // Recovery from 0.55 takes about 53 s, not 40 s.
   for(let i=0;i<5000;i++) a.observe(8,60)
+  assert.ok(a.factor > .55 && a.factor < 1, 'recovery is deliberately gradual')
+  for(let i=0;i<2500;i++) a.observe(8,60)
   assert.equal(a.factor,1)
   a.reset()
   assert.equal(a.factor,1)
