@@ -1,4 +1,5 @@
 import { clamp, wrap } from './math.js'
+import { TouchControls, deadzone } from './touch.js'
 export const defaults = {
   en: 0,
   sens: 50,
@@ -13,6 +14,13 @@ export const defaults = {
   sub: 1,
   large: 0,
   invert: 0,
+  touch: 0,
+  touchSize: 100,
+  touchOpacity: 70,
+  touchSens: 55,
+  leftHand: 0,
+  padDead: 18,
+  padSens: 50,
 }
 export function config() {
   let c = { ...defaults }
@@ -20,6 +28,12 @@ export function config() {
     let v = JSON.parse(localStorage.getItem('hk404.config'))
     const ranges = {
       quality: [0, 4],
+      touch: [0, 2],
+      touchSize: [80, 120],
+      touchOpacity: [25, 100],
+      touchSens: [10, 100],
+      padDead: [5, 35],
+      padSens: [10, 100],
       sens: [10, 100],
       fov: [52, 100],
       bob: [0, 100],
@@ -61,6 +75,7 @@ export class Controls {
     this.api = api
     this.canvas = canvas
     this.held = {}
+    this.padHeld = {}
     this.pressed = {}
     this.last = []
     this.stick = [0, 0, 0, 0]
@@ -72,6 +87,17 @@ export class Controls {
       }
       this.held[k] = v
     }
+    this.touch = new TouchControls(cfg, api, (k) => {
+      this.gamepad = false
+      this.pressed[k] = true
+      api.action(k)
+    }, (dx, dy) => {
+      if (!api.play()) return
+      this.gamepad = false
+      const p = api.player(), rate = 0.0009 + cfg.touchSens * 0.000045
+      p.yaw = wrap(p.yaw + clamp(dx, -120, 120) * rate)
+      p.pitch = clamp(p.pitch - clamp(dy, -120, 120) * rate * (cfg.invert ? -1 : 1), -1.24, 1.24)
+    })
     addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.code === 'F5' || e.code === 'F12') return
       if (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault()
@@ -91,7 +117,7 @@ export class Controls {
     })
     addEventListener('keyup', (e) => press(keys[e.code] || e.code, false))
     canvas.addEventListener('mousedown', (e) => {
-      if (!api.play()) return
+      if (!api.play() || this.touch.enabled()) return
       this.gamepad = false
       if (!document.pointerLockElement) {
         this.lock()
@@ -122,17 +148,21 @@ export class Controls {
     })
     document.addEventListener('pointerlockchange', () => {
       if (document.pointerLockElement === canvas) this.ignoreMotionUntil = performance.now() + 160
-      if (!document.pointerLockElement && api.play() && !this.gamepad) api.action('pause')
+      if (!document.pointerLockElement && api.play() && !this.gamepad && !this.touch.enabled()) api.action('pause')
     })
     addEventListener('blur', () => {
       this.reset()
       if (api.play()) api.action('pause')
     })
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden && api.play()) api.action('pause')
+      if (document.hidden) {
+        this.reset()
+        if (api.play()) api.action('pause')
+      }
     })
   }
   lock() {
+    if (this.touch.enabled() || this.gamepad) return
     try {
       this.ignoreMotionUntil = performance.now() + 160
       this.canvas.requestPointerLock()?.catch(() => {})
@@ -140,8 +170,10 @@ export class Controls {
   }
   reset() {
     this.held = {}
+    this.padHeld = {}
     this.pressed = {}
     this.stick = [0, 0, 0, 0]
+    this.touch.reset()
   }
   pad() {
     let g
@@ -152,21 +184,24 @@ export class Controls {
     }
     if (!g) {
       if (this.connected) {
-        this.reset()
+        this.padHeld = {}
+        this.stick = [0, 0, 0, 0]
+        this.gamepad = false
         this.connected = false
         this.last = []
       }
       return
     }
     this.connected = true
-    let axis = (n) => (Math.abs(n || 0) > 0.18 ? (Math.sign(n) * (Math.abs(n) - 0.18)) / 0.82 : 0)
-    this.stick = [0, 1, 2, 3].map((i) => axis(g.axes[i]))
+    this.stick = [0, 1, 2, 3].map((i) => deadzone(g.axes[i], this.cfg.padDead / 100))
+    if (this.stick.some((v) => Math.abs(v) > 0.12)) this.gamepad = true
     let down = g.buttons.map((b) => b.pressed || b.value > 0.48)
     down[12] ||= this.stick[1] < -0.55
     down[13] ||= this.stick[1] > 0.55
     down[14] ||= this.stick[0] < -0.55
     down[15] ||= this.stick[0] > 0.55
     let playing = this.api.play()
+    this.padHeld = {}
     for (let [j, k] of [
       'act',
       'dodge',
@@ -185,6 +220,7 @@ export class Controls {
       'book',
       'help',
     ].entries()) {
+      if (this.api.play() !== playing) break
       if (down[j] && !this.last[j]) {
         this.gamepad = true
         if (playing) {
@@ -199,24 +235,25 @@ export class Controls {
       if (
         playing &&
         ['block', 'light', 'heavy', 'run', 'magic'].includes(k) &&
-        (down[j] || this.last[j])
+        down[j]
       )
-        this.held[k] = k === 'heavy' ? down[3] || down[7] : down[j]
+        this.padHeld[k] = true
     }
     this.last = down
   }
   sample() {
-    let h = this.held,
+    let h = { ...this.held },
       a = this.stick,
-      on = (k) => (h[k] ? 1 : 0)
+      t = this.touch.state,
+      on = (k) => (h[k] || this.padHeld[k] || t.held(k) ? 1 : 0)
     let i = {
-      x: on('KeyD') - on('KeyA') + a[0],
-      z: on('KeyW') - on('KeyS') - a[1],
-      turn: (on('ArrowRight') - on('ArrowLeft') + a[2]) * (1.22 + this.cfg.sens * 0.026),
-      look: (on('ArrowUp') - on('ArrowDown') - a[3]) * (this.cfg.invert ? -1 : 1) * 1.65,
+      x: clamp(on('KeyD') - on('KeyA') + a[0] + t.x, -1, 1),
+      z: clamp(on('KeyW') - on('KeyS') - a[1] + t.z, -1, 1),
+      turn: (on('ArrowRight') - on('ArrowLeft')) * (1.22 + this.cfg.sens * 0.026) + a[2] * (1.22 + this.cfg.padSens * 0.026),
+      look: (on('ArrowUp') - on('ArrowDown') - a[3] * (0.5 + this.cfg.padSens / 100)) * (this.cfg.invert ? -1 : 1) * 1.65,
     }
     for (let k of ['dodge', 'light', 'heavy', 'block', 'use', 'run', 'magic'])
-      i[k] = this.pressed[k] || (!['dodge', 'use'].includes(k) && h[k])
+      i[k] = this.pressed[k] || (!['dodge', 'use'].includes(k) && Boolean(on(k)))
     this.pressed = {}
     return i
   }

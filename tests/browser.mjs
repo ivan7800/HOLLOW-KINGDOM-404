@@ -116,6 +116,54 @@ try {
   )
   await snap('03-mapa')
   await p.evaluate(() => tap(1))
+  await p.setViewportSize({ width: 844, height: 390 })
+  await p.evaluate(() => {
+    qa.cfg.touch = 1
+    qa.controls.touch.sync()
+    const touch = qa.controls.touch
+    const fire = (el, type, id, x, y) => el.dispatchEvent(new PointerEvent(type, {
+      pointerId:id, pointerType:'touch', clientX:x, clientY:y,
+      bubbles:true, cancelable:true, buttons:type === 'pointerup' ? 0 : 1,
+    }))
+    const stick = document.querySelector('.hk-stick')
+    const camera = document.querySelector('.hk-look')
+    const heavy = document.querySelector('[data-touch-action="heavy"]')
+    const b = stick.getBoundingClientRect(), x=b.left+b.width/2, y=b.top+b.height/2
+    const before = qa.g.s.yaw
+    fire(stick,'pointerdown',31,x,y)
+    fire(stick,'pointermove',31,x,y-b.height)
+    fire(camera,'pointerdown',32,500,130)
+    fire(camera,'pointermove',32,535,140)
+    fire(heavy,'pointerdown',33,700,230)
+    const sampled=qa.controls.sample()
+    if (sampled.z !== 1 || !sampled.heavy || qa.g.s.yaw === before) throw Error('multitouch movement/look/attack')
+    fire(camera,'pointercancel',32,535,140)
+    if (!touch.state.held('heavy') || touch.state.z !== 1) throw Error('pointer ownership')
+    fire(stick,'pointerup',31,x,y)
+    if (touch.state.z !== 0 || !touch.state.held('heavy')) throw Error('movement release')
+    fire(heavy,'pointerup',33,700,230)
+    if (touch.state.held('heavy')) throw Error('attack release')
+    const map=document.querySelector('[data-touch-action="map"]')
+    fire(map,'pointerdown',34,300,20)
+    if (qa.page !== 'map' || !touch.root.hidden || touch.state.pointers.size) throw Error('touch menu reset')
+    qa.cfg.touch = 2
+  })
+  await p.evaluate(() => tap(1))
+  await wait(() => qa.page === 'play')
+  await p.evaluate(() => {
+    // A held keyboard block must not be cleared by a controller release.
+    window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyC'}))
+    fakePad.buttons[4].pressed=true
+    qa.pad()
+    fakePad.buttons[4].pressed=false
+    qa.pad()
+    if (!qa.controls.sample().block) throw Error('keyboard/controller held state')
+    window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyC'}))
+    if (qa.controls.sample().block) throw Error('keyboard release')
+    qa.cfg.touch=0
+    qa.controls.touch.sync()
+  })
+  record('synthetic multitouch movement, camera, attack, cancel, map and independent controller state')
   for (let [width, height] of [
     [1280, 800],
     [1920, 1080],
