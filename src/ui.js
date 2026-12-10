@@ -471,6 +471,8 @@ function settings(at = 0) {
     ['leftHand', 'Modo zurdo|Left-handed layout'],
     ['padDead', 'Zona muerta mando|Controller deadzone', 5, 35, 1],
     ['padSens', 'Sensibilidad mando|Controller sensitivity', 10, 100, 5],
+    ['adaptive', 'Resolución adaptativa|Adaptive resolution'],
+    ['targetFps', 'Objetivo FPS|Target FPS', 30, 60, 10],
   ]
   panel(
     'settings',

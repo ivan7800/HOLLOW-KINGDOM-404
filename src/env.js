@@ -287,13 +287,13 @@ export function skyDome(scene, w) {
     new T.ShaderMaterial({
       side: T.BackSide,
       depthWrite: false,
-      uniforms: { tint: { value: color } },
+      uniforms: { tint: { value: color }, lowPower: { value: 0 } },
       vertexShader:
         'varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `varying vec3 ray; uniform vec3 tint;
+      fragmentShader: `varying vec3 ray; uniform vec3 tint; uniform float lowPower;
  float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5);}
  float noise(vec2 p){vec2 a=floor(p),b=smoothstep(0.,1.,fract(p));return mix(mix(hash(a),hash(a+vec2(1.,0.)),b.x),mix(hash(a+vec2(0.,1.)),hash(a+1.),b.x),b.y);}
- void main(){vec3 r=normalize(ray);float h=max(0.,r.y);vec2 p=r.xz/(h+.12);float n=0.;float a=.48;for(int j=0;j<4;j++){n+=a*noise(p);p=p*2.11+1.21;a*=.53;}
+ void main(){vec3 r=normalize(ray);float h=max(0.,r.y);vec2 p=r.xz/(h+.12);float n=0.;float a=.48;for(int j=0;j<4;j++){if(lowPower>.5 && j>=2) break;n+=a*noise(p);p=p*2.11+1.21;a*=.53;}
  float d=length(r-normalize(vec3(.19,.43,-1.)));vec3 col=mix(tint,tint*.08,smoothstep(.0,.78,h))*(.55+1.62*n);
  col+=vec3(1.,.84,.57)*(.024/(abs(d-.105)+.008)+.55*exp(-5.*d))*(.48+n);
  col=mix(tint*.024,col,smoothstep(.099,.105,d));gl_FragColor=vec4(col,1.);

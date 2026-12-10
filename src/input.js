@@ -21,6 +21,8 @@ export const defaults = {
   leftHand: 0,
   padDead: 18,
   padSens: 50,
+  adaptive: 0,
+  targetFps: 60,
 }
 export function config() {
   let c = { ...defaults }
@@ -34,6 +36,7 @@ export function config() {
       touchSens: [10, 100],
       padDead: [5, 35],
       padSens: [10, 100],
+      targetFps: [30, 60],
       sens: [10, 100],
       fov: [52, 100],
       bob: [0, 100],
