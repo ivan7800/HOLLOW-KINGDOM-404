@@ -5,6 +5,7 @@ import { palette } from './materials.js'
 import { Forms, figure, animate, handModel } from './models.js'
 import { architecture, skyDome } from './env.js'
 import { items } from '../data/items.js'
+import { AdaptiveResolution, renderRatio, distanceSquared, nearestLamps } from './performance.js'
 function prop(f, scene, o, w) {
   let k = o.kind,
     p = f.group(scene, o.x, o.y, o.z),
@@ -96,17 +97,24 @@ function prop(f, scene, o, w) {
   a('plane', 'ao', 0, 0.034, 0, 1.95, 1.95, 1, 0, 0, -1.57)
   return p
 }
-function dispose(root) {
-  let used = new Set()
-  root?.traverse((m) => {
+// Deduplicate shared palette/geometry across world and hands; sprite geometry
+// belongs to Three.js globally and must not be disposed on a region transition.
+export function disposeRegion(roots, forms) {
+  const used = new Set()
+  const material = (m) => {
+    if (!m) return
+    if (Array.isArray(m)) { m.forEach(material); return }
+    used.add(m)
+    if (m.map) used.add(m.map)
+  }
+  for (const root of roots) root?.traverse(m => {
     if (m.isInstancedMesh) m.dispose()
-    if (m.geometry) used.add(m.geometry)
-    if (m.material) {
-      used.add(m.material)
-      if (m.material.map) used.add(m.material.map)
-    }
+    if (m.geometry && !m.isSprite) used.add(m.geometry)
+    material(m.material)
   })
-  for (let u of used) u.dispose()
+  for (const geo of Object.values(forms?.geo || {})) used.add(geo)
+  for (const mat of Object.values(forms?.mat || {})) material(mat)
+  for (const resource of used) resource.dispose()
 }
 export class Renderer {
   constructor(canvas, cfg) {
@@ -123,15 +131,16 @@ export class Renderer {
     this.camera = new T.PerspectiveCamera(71, 1, 0.046, 190)
     this.hcam = new T.PerspectiveCamera(65, 1, 0.01, 6)
     this.frames = 0
+    this.adaptive = new AdaptiveResolution()
+    this.lastDraw = 0
     this.resize()
   }
   resize() {
     let c = this.cfg,
-      m = c.quality,
-      scale = c.scale / 100
-    let ratio = Math.min(devicePixelRatio, 1.65, [580, 1152, 1600, 2560, 850][m] / innerWidth) * scale
-    this.renderer.setPixelRatio(ratio)
-    this.renderer.setSize(innerWidth, innerHeight, false)
+      m = c.quality
+    this.adaptive.reset()
+    this.lastDraw = 0
+    this.applyResolution()
     for (let cam of [this.camera, this.hcam]) {
       cam.aspect = innerWidth / innerHeight
       if (cam === this.camera) cam.fov = c.fov
@@ -150,9 +159,18 @@ export class Renderer {
         'contrast(1.02)',
       ][m].replace('none', '')
   }
+  applyResolution() {
+    const c = this.cfg
+    const ratio = renderRatio(devicePixelRatio, innerWidth, c.quality, c.scale, c.adaptive ? this.adaptive.factor : 1)
+    this.renderer.setPixelRatio(ratio)
+    this.renderer.setSize(innerWidth, innerHeight, false)
+  }
   load(g) {
-    dispose(this.scene)
-    dispose(this.hands)
+    disposeRegion([this.scene, this.hands], this.f)
+    this.lastDraw = 0
+    this.adaptive.reset()
+    if (this.cfg.adaptive) this.applyResolution()
+    this.lampOrigin = null
     let w = (this.w = g.w),
       sc = (this.scene = new T.Scene()),
       f = (this.f = new Forms(palette(w)))
@@ -247,7 +265,10 @@ export class Renderer {
     this.sky.position.copy(cam.position)
     this.dust.position.y = Math.sin(t * 0.42)
     this.dust.position.x = Math.sin(t * 0.26) * 2
+    const low = cfg.quality === 4 || cfg.quality === 0
     this.dust.visible = cfg.quality !== 4
+    this.dust.geometry.setDrawRange(0, low ? 500 : cfg.quality === 1 ? 1100 : 2300)
+    this.sky.material.uniforms.lowPower.value = low ? 1 : 0
     this.water.material.uniforms.time.value = t
     this.water.visible = cfg.quality !== 4 || w.hazard === 'water' || w.hazard === 'tide'
     sc.fog.density =
@@ -264,16 +285,21 @@ export class Renderer {
             chunk.boundingSphere.radius
       }
     for (let a of env.flames) {
-      a.p.visible = dist(a.p.position, p) < 32
+      a.p.visible = distanceSquared(a.p.position, p) < (low ? 23 : 32) ** 2
+      if (!a.p.visible) continue
       a.p.scale.y =
         a.size *
         (1 + 0.13 * Math.sin(t * 14 + a.p.position.x) + 0.13 * Math.sin(t * 8 + a.p.position.z))
       a.halo.scale.setScalar(4 + 0.6 * Math.sin(t * 11 + a.p.position.z))
     }
-    env.lamps.sort((a, b) => dist(a, p) - dist(b, p))
+    if (!this.lampOrigin || distanceSquared(this.lampOrigin,p) > .25) {
+      this.nearest = nearestLamps(env.lamps,p)
+      this.lampOrigin = {x:p.x,z:p.z}
+    }
     this.lights.forEach((l, i) => {
-      l.visible = cfg.quality !== 4 || i === 0 || i === 3
-      let o = env.lamps[i]
+      const o = i === 3 ? cam.position : this.nearest[i]
+      l.visible = !!o && (cfg.quality !== 4 || i === 0 || i === 3)
+      if (!l.visible) return
       l.position.set(o.x, o.y, o.z)
       l.intensity = i === 3 ? 3 : 20 + Math.sin(t * 15 + i) * 2
       l.color.setHex(i === 3 ? w.glow : 0xff8528)
@@ -300,22 +326,22 @@ export class Renderer {
     }
     for (let e of g.mobs) {
       let m = this.actors.get(e)
+      if (distanceSquared(e,p) > (cfg.quality === 4 ? 17 : 27) ** 2) {
+        if (m) m.root.visible = false
+        continue
+      }
       if (!m) {
         m = figure(f, sc, e.shape, !!e.boss, false, false, e.n)
         m.glow = f.glow(m.root, 'wrath', 0, e.boss ? 2.9 : 1.63, 0, 2)
         f.part(m.root, 'plane', 'ao', 0, 0.035, 0, e.boss ? 4 : 2, e.boss ? 4 : 2, 1, 0, 0, -1.57)
         this.actors.set(e, m)
       }
-      if (dist(e, p) > (cfg.quality === 4 ? 17 : 27)) {
-        m.root.visible = false
-        continue
-      }
       m.root.position.set(e.x, height(e.z), e.z)
       animate(m, e, t)
     }
-    let shots = [...g.bolts, ...g.fields]
-    for (let i = 0; i < Math.max(shots.length, this.balls.length); i++) {
-      let b = shots[i],
+    const shotCount = g.bolts.length + g.fields.length
+    for (let i = 0; i < Math.max(shotCount, this.balls.length); i++) {
+      let b = i < g.bolts.length ? g.bolts[i] : g.fields[i - g.bolts.length],
         m = this.balls[i]
       if (!m) {
         m = f.group(sc)
@@ -367,5 +393,14 @@ export class Renderer {
     this.renderer.clearDepth()
     this.renderer.render(this.hands, this.hcam)
     this.frames++
+    const now = performance.now()
+    if (cfg.adaptive && this.lastDraw && !document.hidden) {
+      const interval = now - this.lastDraw
+      if (interval > 10000) {
+        // Ignore very long interruptions; play() resets timing on resume.
+        this.adaptive.elapsed = this.adaptive.frames = this.adaptive.good = 0
+      } else if (this.adaptive.observe(interval,cfg.targetFps)) this.applyResolution()
+    }
+    this.lastDraw = now
   }
 }

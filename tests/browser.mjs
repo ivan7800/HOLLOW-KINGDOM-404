@@ -176,6 +176,21 @@ try {
     assert.equal(await p.evaluate(() => document.body.scrollWidth), width)
   }
   record('resize 16:10, 1080p, 1440p, 1024')
+  await p.evaluate(() => {
+    const v=qa.v, gl=v.renderer.getContext()
+    qa.cfg.adaptive=0
+    v.resize()
+    const original=gl.drawingBufferWidth
+    qa.cfg.adaptive=1
+    v.adaptive.factor=.65
+    v.applyResolution()
+    if (Math.abs(gl.drawingBufferWidth/original-.65)>.01) throw Error('adaptive render buffer scale')
+    if (Math.abs(v.camera.aspect-innerWidth/innerHeight)>.01) throw Error('adaptive camera aspect')
+    qa.cfg.adaptive=0
+    v.resize()
+    if (gl.drawingBufferWidth!==original) throw Error('fixed resolution restore')
+  })
+  record('adaptive drawing buffer scale and fixed profile restoration')
   report.benchmark = []
   for (let quality of [4, 2, 3]) {
     await p.setViewportSize({ width: 1920, height: 1080 })
