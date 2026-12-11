@@ -77,3 +77,10 @@ export function riteStatus(g){
   const n=g.w.id, max=rites[n][2]
   return Math.min(max,Math.floor(riteProgress(g)+1e-8))+'/'+max
 }
+
+export function riteCompass(g,en){
+  if(g.w.id!==8||g.r.rite!==1||riteReady(g))return ''
+  const names=en?['N','E','S','W']:['N','E','S','O']
+  const index=(Math.round(g.s.yaw/(Math.PI/2))%4+4)%4
+  return ' · '+names[index]+' → '+names[g.riteState.value]
+}

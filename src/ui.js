@@ -12,7 +12,7 @@ import { save, load, encode, decode } from './save.js'
 import { bi, dist, front, bearing, wrap, clamp } from './math.js'
 import { waypoint, path, sight, cell, U } from './physics.js'
 import { Controls, config } from './input.js'
-import { rites, riteStatus, nearRite } from './rites.js'
+import { rites, riteStatus, nearRite, riteCompass } from './rites.js'
 import { Sound } from './audio.js'
 import { Renderer } from './render.js'
 const $ = (id) => document.getElementById(id),
@@ -765,7 +765,7 @@ function map() {
     text:
       '<canvas id="map" width="1200" height="640"></canvas><small>' +
       tr(
-        '▲ Tú &nbsp; ◆ Objetivo &nbsp; ◇ Hallazgo &nbsp; · &nbsp; G para alternar guía|▲ You &nbsp; ◆ Goal &nbsp; ◇ Discovery &nbsp; · &nbsp; G toggles guidance',
+        '▲ Tú &nbsp; ◆ Objetivo &nbsp; ◇ Hallazgo &nbsp; ◆ Violeta: rito · Verde: completo|▲ You &nbsp; ◆ Goal &nbsp; ◇ Discovery &nbsp; ◆ Violet: rite · Green: complete',
       ) +
       '</small>',
   })
@@ -1082,7 +1082,7 @@ function updateHUD(now) {
       tr(labels[near.kind]) +
       (near.kind === 'rune' ? ' ' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][near.val] : near.kind==='rite' ? ' · '+tr(rites[w.id][0])+' · '+riteStatus(g) : '')
     : ''
-  $('msg').textContent = now < resumeAt ? toast : now < until ? note : g.r.rite===1&&nearRite(g) ? tr('Rito|Rite')+' '+riteStatus(g) : ''
+  $('msg').textContent = now < resumeAt ? toast : now < until ? note : g.r.rite===1&&nearRite(g) ? tr('Rito|Rite')+' '+riteStatus(g)+riteCompass(g,cfg.en) : ''
   $('reticle').textContent = g.hit ? '✧' : g.charge ? '◆' : g.block ? '◉' : '◇'
   $('quick').innerHTML =
     '<kbd>' +
