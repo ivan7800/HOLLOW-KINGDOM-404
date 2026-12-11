@@ -2,7 +2,7 @@ import { tutorialStep } from './tutorial.js'
 import { combatActions,keyboardDefaults,padDefaults,swapBinding,keyLabel,padLabel } from './bindings.js'
 import { achievements,refreshChronicle } from './chronicle.js'
 import { canAscend,planAscension,cycleLabel } from './cycles.js'
-import { explorationModes,explorationPolicy,mapTiles,explorationProgress,mapGoal } from './exploration.js'
+import { explorationModes,explorationPolicy,mapTiles,explorationProgress,mapGoal,mapView } from './exploration.js'
 import { traces, passage } from './discovery.js'
 import { inventoryOrders,inventoryGrades,itemGrade,inventoryList,compareGear } from './inventory.js'
 import { itemIllustration } from './item-art.js'
@@ -935,10 +935,7 @@ function map() {
   const visibleKeys=new Set(visibleEntries.map(([k])=>k))
   const policy=explorationPolicy(cfg.guide)
   const marker=mapGoal(g,goal,cfg.guide,visibleKeys)
-  const xs=[s.x,...visible.map(o=>o.x)].map(v=>v/U),zs=[s.z,...visible.map(o=>o.z)].map(v=>v/U)
-  const minX=Math.min(...xs)-2,maxX=Math.max(...xs)+2,minZ=Math.min(...zs)-2,maxZ=Math.max(...zs)+2
-  const scale=Math.min(32,1120/(maxX-minX),570/(maxZ-minZ))*mapZoom
-  const cx=mapZoom===1?(minX+maxX)/2:s.x/U,cz=mapZoom===1?(minZ+maxZ)/2:s.z/U
+  const {scale,cx,cz}=mapView(visible,s,mapZoom)
   c.translate(600-cx*scale,320-cz*scale)
   c.scale(scale,scale)
   for (let [k, o] of visibleEntries) {
