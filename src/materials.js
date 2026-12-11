@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { random, TAU } from './math.js'
+import { artProfile } from './art.js'
 function texture(size, fn) {
   const c = document.createElement('canvas')
   c.width = c.height = size
@@ -29,12 +30,12 @@ function ash(ctx, n, r, str) {
   ctx.globalCompositeOperation = 'source-over'
   ctx.globalAlpha = 1
 }
-function block(floor) {
-  let r = random(floor ? 827 : 52)
+function block(floor, profile) {
+  let r = random(profile.seed + (floor ? 827 : 52))
   return texture(512, (c, n) => {
-    c.fillStyle = '#252827'
+    c.fillStyle = profile.grout
     c.fillRect(0, 0, n, n)
-    let h = floor ? 128 : 64
+    let h = floor ? 128 : profile.rows
     for (let j = 0; j < n / h; j++) {
       let y = j * h,
         start = (j % 2) * -69
@@ -42,7 +43,7 @@ function block(floor) {
         let w = floor ? 128 : [117, 180, 151, 164][Math.floor(r() * 4)]
         if (x + w > n + start - 60) w = n + start - x
         if (w <= 0) w = -start
-        let v = 96 + r() * 61
+        let v = 102 + r() * 65
         let path = (dx, dy) => {
           c.beginPath()
           c.moveTo(x + dx + 3, y + dy + 6)
@@ -81,18 +82,93 @@ function block(floor) {
       c.fillStyle = '#25261733'
       c.fillRect(r() * n, r() * n, 1 + r() * 3, r() * 25)
     }
+    weathering(c,n,profile,floor)
   })
 }
-function flag() {
+// Baked, deterministic surface details. No extra mesh or runtime particle pass.
+function weathering(c,n,p,floor) {
+  const r=random(p.seed+(floor?1201:1202))
+  c.save()
+  const wrap=(x,y,fn)=>{
+    for(const dx of [-n,0,n]) for(const dy of [-n,0,n]) {
+      const a=x+dx,b=y+dy
+      if(a < -96 || a > n+96 || b < -96 || b > n+96) continue
+      fn(a,b)
+    }
+  }
+  for(let i=0;i<32;i++){
+    const x=r()*n,y=r()*n,rad=12+r()*60
+    wrap(x,y,(a,b)=>{
+      const g=c.createRadialGradient(a,b,0,a,b,rad)
+      g.addColorStop(0,p.stain+'66');g.addColorStop(1,p.stain+'00')
+      c.fillStyle=g;c.fillRect(a-rad,b-rad,2*rad,2*rad)
+    })
+  }
+  const lines=['roots','veins','mineral','frost'].includes(p.pattern)
+  for(let i=0;i<95;i++){
+    const x=r()*n,y=r()*n,len=6+r()*(floor?28:65),dx=(r()-.5)*16
+    if(lines){
+      c.strokeStyle=(i%3?p.stain:p.accent)+(i%3?'a0':'70')
+      c.lineWidth=.6+r()*1.7
+      wrap(x,y,(a,b)=>{
+        c.beginPath();c.moveTo(a,b);c.lineTo(a+dx*.5,b+len*.45)
+        c.lineTo(a+dx,b+len*.7);c.lineTo(a+dx*.7,b+len);c.stroke()
+      })
+    }else if(p.pattern==='damp'||p.pattern==='soot'){
+      wrap(x,y,(a,b)=>{
+        const g=c.createLinearGradient(a,b,a,b+len)
+        g.addColorStop(0,p.stain+'90');g.addColorStop(1,p.stain+'00')
+        c.fillStyle=g;c.fillRect(a,b,1.5+Math.abs(dx)*.45,len)
+      })
+    }else{
+      c.fillStyle=p.accent+'60'
+      wrap(x,y,(a,b)=>{c.fillRect(a,b,1+Math.abs(dx)*.2,1.4);if(p.pattern==='script')c.fillRect(a+2,b-3,1,6)})
+    }
+  }
+  c.restore()
+}
+// Neutral maps modulate the original material colors and share texture objects.
+function surface(kind){
+  const n=128
+  return texture(n,(c)=>{
+    const r=random({wood:812,metal:813,fabric:814}[kind])
+    c.fillStyle='#dedede';c.fillRect(0,0,n,n)
+    if(kind==='wood'){
+      for(let x=0;x<n;x+=2){
+        c.strokeStyle=x%16===0?'#7b7b7b':'#b0b0b0'
+        c.lineWidth=x%16===0?1.4:.55
+        c.beginPath();c.moveTo(x,0)
+        for(let y=4;y<=n;y+=4)c.lineTo(x+Math.sin(y*.08+x*.7)*1.8,y)
+        c.stroke()
+      }
+    }else if(kind==='metal'){
+      for(let i=0;i<220;i++){
+        c.fillStyle=i%4?'#bdbdbd':'#777777'
+        c.fillRect(r()*n,r()*n,1+r()*2,1+r()*8)
+      }
+      for(let i=0;i<30;i++){
+        c.strokeStyle='#f8f8f8';c.lineWidth=.45;c.beginPath()
+        const x=r()*n,y=r()*n;c.moveTo(x,y);c.lineTo(x+2,y+5+r()*18);c.stroke()
+      }
+    }else{
+      c.fillStyle='#b9b9b9'
+      for(let x=0;x<n;x+=4)c.fillRect(x,0,1,n)
+      for(let y=0;y<n;y+=4)c.fillRect(0,y,n,1)
+    }
+    ash(c,n,r,.28)
+  })
+}
+function flag(profile) {
   return texture(256, (c, n) => {
-    c.fillStyle = '#751f19'
+    c.fillStyle = profile.banner
     c.fillRect(0, 0, n, n)
-    c.strokeStyle = '#d1ad70'
+    c.strokeStyle = profile.accent
     c.lineWidth = 4
     c.strokeRect(10, 6, 236, 244)
+    c.save()
     c.translate(128, 115)
-    for (let j = 0; j < 12; j++) {
-      c.rotate(Math.PI / 6)
+    for (let j = 0; j < profile.sigil; j++) {
+      c.rotate(TAU / profile.sigil)
       c.beginPath()
       c.moveTo(0, 38)
       c.lineTo(9, 62)
@@ -109,16 +185,19 @@ function flag() {
     c.moveTo(0, -102)
     c.lineTo(0, 107)
     c.stroke()
-    ash(c, n, random(9), 0.72)
+    c.restore()
+    ash(c, n, random(profile.seed+9), 0.56)
   })
 }
 export function palette(w) {
   const lib = {},
     make = (key, c, map = null, unlit = false) =>
       (lib[key] = new (unlit ? T.MeshBasicMaterial : T.MeshLambertMaterial)({ color: c, map }))
-  const stone = block(false),
-    floor = block(true),
-    cloth = flag()
+  const profile = artProfile(w.theme)
+  const stone = block(false,profile),
+    floor = block(true,profile),
+    cloth = flag(profile),
+    wood = surface('wood'), metal = surface('metal'), fabric = surface('fabric')
   make('stone', w.stone, stone)
   make('pale', 0xe8dfc0, stone)
   make('floor', 0xdad7cd, floor)
@@ -140,7 +219,7 @@ export function palette(w) {
     ink: 0x09080e,
     slate: 0x383640,
   }))
-    make(key, col)
+    make(key, col, ['gold','bronze','steel','rust'].includes(key) ? metal : key === 'wood' ? wood : ['cloth','hide','leaf'].includes(key) ? fabric : null)
   for (let [k, c] of Object.entries({
     fire: 0xffb342,
     hot: 0xfff2be,
