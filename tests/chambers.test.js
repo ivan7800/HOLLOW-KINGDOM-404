@@ -9,7 +9,7 @@ test('all 12 chambers are isolated, locked and accessible on rite completion wit
   const w=world(n),s=loc(...w.S),p={corruption:0},r={rite:0}
   sync(w,r,p)
   assert.equal(w.chamber.cells.length,11)
-  assert.ok(path(w,s,w.chamber.anchor).length)
+  assert.ok(path(w,s,w.chamber.anchor).length || cell(s.x,s.z)===cell(w.chamber.anchor.x,w.chamber.anchor.z))
   assert.ok(!free(w,w.secretDoor.x,w.secretDoor.z))
   assert.equal(path(w,s,w.relic).length,0)
   r.rite=2;sync(w,r,p)

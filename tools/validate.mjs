@@ -35,7 +35,10 @@ for (let w of all) {
   assert(w.secretDoor && w.relic && w.chamber.cells.length===11)
   assert(w.relic.id<48, 'save ID budget')
   assert.equal(w.objects.filter(o=>o.kind==='rite').length,1)
-  assert.equal(w.rite.id,w.objects.length-1)
+  assert.equal(w.rite.id,w.objects.length-3)
+  assert.equal(w.secretDoor.id,w.rite.id+1)
+  assert.equal(w.relic.id,w.rite.id+2)
+  assert.equal(w.objects[w.rite.id],w.rite)
   for (let e of w.spawns) assert((e.boss ? bosses : foes)[e.n])
   for (let n of w.solution) assert(w.objects.some((o) => o.kind === 'rune' && o.val === +n))
 }

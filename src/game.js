@@ -168,7 +168,7 @@ export class Game {
       case 'secretDoor':
         return this.msg('Completa el rito regional para abrir esta cámara|Complete the regional rite to open this chamber')
       case 'relic': {
-        if(r.rite!==2)return
+        if(r.rite!==2 || !sight(w,s,o))return
         const reward=this.loot('cache',1)
         grant(s,reward)
         grant(s,'i2',2)

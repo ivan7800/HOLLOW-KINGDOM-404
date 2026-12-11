@@ -5,3 +5,5 @@ Initial CI 48737345979 passed npm run verify. Added directional compass cue for 
 
 ## Pass 2 — Secret Chambers
 PR #4 merged after 53/53 unit tests, browser and portable checks (48737527961). This branch adds an isolated side chamber per region with 11 additional walkable tiles, one entrance, rite-controlled collision gate and one-time relic loot using canonical item IDs. Old object IDs unchanged (including rites), same schema 2; no new mandatory content. Existing gates cannot be bypassed by design; new tests explicitly check all twelve. Map hides undiscovered chamber floor while locked. CI and screenshots pending. No claim of human traversal, alternative through-routes or supernatural encounters yet.
+
+CI 48739146242 failed at the legacy last-object rite assertion in tools/validate.mjs (35 vs 37). Updated the invariant to assert the exact append-only order rite → door → relic; no original ID changed. Relic collection also requires unobstructed line of sight. Revalidation pending.
