@@ -628,3 +628,6 @@ main:has(.panel) .panel {
 .hk-item-detail>div{min-width:0}
 .hk-item-compare .hk-item-art{width:2.8em;height:2.8em}
 @media(max-width:600px){.hk-item-detail{align-items:flex-start;gap:.6em}.hk-item-detail .hk-item-art{width:4.5em;height:4.5em}.panel .hk-item-row span{max-width:34%}}
+
+/* Match the map's internal 1200:640 aspect; avoid stretched tiles on portrait screens. */
+#map{width:100%;height:auto;max-height:54vh;aspect-ratio:1200/640;object-fit:contain;display:block;margin-inline:auto}
