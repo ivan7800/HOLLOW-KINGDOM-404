@@ -67,7 +67,9 @@ try {
   await p.waitForFunction(()=>qa.page==='home'&&qa.sound.c?.state==='running'&&qa.sound.mode==='title'&&qa.sound.trackVoices.size>0&&qa.sound.musicBus.gain.value>.5)
   await p.evaluate(()=>{
     const a=qa.sound,expected=130.813*2**(5/12)
-    if(![...a.trackVoices].some(o=>Math.abs(o.frequency.value-expected)<.01))throw Error('original title first note missing')
+    const voices=[...a.trackVoices]
+    for(const [type,ratio] of [['triangle',1],['sine',.5],['sawtooth',1.004]])if(!voices.some(o=>o.type===type&&Math.abs(o.frequency.value-expected*ratio)<.01))throw Error('classic title voice missing: '+type)
+    if(a.music.gain.value<=0)throw Error('title music muted')
   })
   record('original title music starts on explicit trusted menu interaction without starting game')
   await p.getByText('Nueva partida', { exact: true }).click()
