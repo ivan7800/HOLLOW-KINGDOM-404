@@ -230,6 +230,13 @@ try {
         gl = v.renderer.getContext(),
         ext = gl.getExtension('WEBGL_debug_renderer_info')
       for (let j = 0; j < 3; j++) await new Promise(requestAnimationFrame)
+      const premium=q===2||q===3
+      if(v.f.mat.reliefActive!==premium || !!v.f.mat.stone.bumpMap!==premium ||
+         v.f.mat.stone.type!==(premium?'MeshPhongMaterial':'MeshLambertMaterial'))
+        throw Error('live material quality profile')
+      let stoneMeshes=0
+      v.scene.traverse(node=>{if(node.material===v.f.mat.stone)stoneMeshes++})
+      if(!stoneMeshes)throw Error('stone material not applied to scene')
       gl.finish()
       let now = performance.now(),
         f = v.frames
@@ -248,7 +255,9 @@ try {
     }, quality)
     report.benchmark.push(result)
     console.log(result)
+    if (quality===4||quality===3) await snap('ascension-materials-'+quality)
   }
+  record('live Lambert/Phong material profiles and actual scene meshes')
   await p.setViewportSize({ width: 1280, height: 720 })
   await p.evaluate(() => {
     qa.cfg.quality = 2
