@@ -23,37 +23,47 @@ export function flamePose(t,x,z){
   lean:.12*Math.sin(a*.83),twist:.28*Math.sin(b*.5),core:1+.08*Math.sin(b),
   halo:3.1+.18*Math.sin(a)+.08*Math.sin(b)}
 }
-export function makeAtmosphere(w,positions){
+export function makeAtmosphere(w,positions,lamps=[]){
  const p=atmosphereProfile(w.id),geometry=new T.BufferGeometry()
- geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+ const embers=[]
+ for(const lamp of lamps.slice(0,32))for(let i=0;i<5;i++)embers.push(lamp.x+.12*Math.sin(i*2.4),lamp.y+.05*i,lamp.z+.12*Math.cos(i*2.4))
+ const count=Math.floor(positions.length/3),n=embers.length/3
+ geometry.setAttribute('position',new T.Float32BufferAttribute([...embers,...positions],3))
+ const flags=new Float32Array(count+n);flags.fill(1,0,n)
+ geometry.setAttribute('ember',new T.BufferAttribute(flags,1))
  // One point-cloud draw; soft circular particles with per-point phase and drift in the shader.
  const material=new T.ShaderMaterial({
   uniforms:{time:{value:0},ink:{value:new T.Color(p[2])},haze:{value:new T.Color(p[1])},
    density:{value:p[0]},size:{value:p[3]},drift:{value:p[4]},rise:{value:p[5]},alpha:{value:p[6]},pixelScale:{value:540}},
   vertexShader:`
    uniform float time,size,drift,rise,pixelScale;
-   varying float depth,life;
+   attribute float ember;
+   varying float depth,life,hot;
    void main(){
     vec3 v=position;
     float seed=fract(sin(dot(position,vec3(12.9898,78.233,4.81)))*43758.5453);
     v.x+=sin(time*.32+seed*6.283)*drift*2.;
     v.z+=cos(time*.24+seed*6.283)*drift*2.;
     v.y=mod(position.y+time*rise*(.65+seed),12.);
+    hot=ember;
+    float age=fract(time*.62+seed);
+    if(ember>.5){v=position+vec3(.23*sin(age*4.+seed*6.),age*1.35,.16*cos(age*5.+seed*6.));}
     vec4 mv=modelViewMatrix*vec4(v,1.);
     depth=max(.01,-mv.z);
     life=smoothstep(0.,1.4,v.y)*(1.-smoothstep(10.2,12.,v.y));
-    gl_PointSize=clamp(size*pixelScale/depth,1.,9.);
+    if(ember>.5)life=sin(age*3.14159);
+    gl_PointSize=clamp(size*mix(1.,.72,ember)*pixelScale/depth,1.,9.);
     gl_Position=projectionMatrix*mv;
    }`,
   fragmentShader:`
    uniform vec3 ink,haze;uniform float density,alpha;
-   varying float depth,life;
+   varying float depth,life,hot;
    void main(){
     float r=length(gl_PointCoord-.5)*2.;
     float soft=1.-smoothstep(.15,1.,r);
     if(soft<.01)discard;
     float fog=exp(-density*density*depth*depth);
-    gl_FragColor=vec4(mix(haze,ink,fog),soft*life*fog*alpha);
+    gl_FragColor=vec4(mix(haze,mix(ink,vec3(1.,.43,.10),hot),fog),soft*life*fog*alpha);
     #include <colorspace_fragment>
    }`,
   transparent:true,depthWrite:false,blending:T.NormalBlending
