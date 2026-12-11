@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { random, TAU } from './math.js'
 import { artProfile } from './art.js'
+import { reliefEnabled, surfaceResponse } from './ascension-art.js'
 function texture(size, fn) {
   const c = document.createElement('canvas')
   c.width = c.height = size
@@ -189,7 +190,23 @@ function flag(profile) {
     ash(c, n, random(profile.seed+9), 0.56)
   })
 }
-export function palette(w) {
+// Swap only shared material references when the quality tier changes.
+// Both variants remain owned by the region and are disposed on transition.
+export function applyPaletteQuality(lib, roots, quality) {
+  const enabled = reliefEnabled(quality)
+  if (lib.reliefActive === enabled) return
+  const swaps = new Map()
+  for (const [key, base, detailed] of lib.reliefPairs) {
+    const next = enabled ? detailed : base
+    swaps.set(lib[key], next)
+    lib[key] = next
+  }
+  for (const root of roots) root?.traverse(node => {
+    if (swaps.has(node.material)) node.material = swaps.get(node.material)
+  })
+  lib.reliefActive = enabled
+}
+export function palette(w, quality) {
   const lib = {},
     make = (key, c, map = null, unlit = false) =>
       (lib[key] = new (unlit ? T.MeshBasicMaterial : T.MeshLambertMaterial)({ color: c, map }))
@@ -259,5 +276,23 @@ export function palette(w) {
     opacity: 0.9,
     depthWrite: false,
   })
+  // Reuse the authored canvas as a linear height source, independent of sRGB albedo.
+  const heightMaps = new Map()
+  const pairs = []
+  for (const [key, kind] of Object.entries({stone:'stone',pale:'stone',dark:'stone',floor:'stone',wood:'wood',gold:'metal',bronze:'metal',steel:'metal',rust:'metal'})) {
+    const base = lib[key]
+    let bumpMap = heightMaps.get(base.map)
+    if (!bumpMap) {
+      bumpMap = new T.CanvasTexture(base.map.image)
+      bumpMap.wrapS = bumpMap.wrapT = T.RepeatWrapping
+      bumpMap.anisotropy = base.map.anisotropy
+      heightMaps.set(base.map,bumpMap)
+    }
+    const response = surfaceResponse(w.theme,kind)
+    const detailed = new T.MeshPhongMaterial({color:base.color,map:base.map,bumpMap,bumpScale:response.bump,shininess:response.shine,specular:response.specular})
+    pairs.push([key,base,detailed])
+  }
+  Object.defineProperties(lib,{reliefPairs:{value:pairs},reliefActive:{value:false,writable:true}})
+  applyPaletteQuality(lib,[],quality)
   return lib
 }
