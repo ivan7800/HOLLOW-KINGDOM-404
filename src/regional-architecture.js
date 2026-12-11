@@ -21,9 +21,10 @@ export function archSection(theme,t){
  const [curve,power]=architectureProfile(theme)
  const q=Math.max(0,Math.min(1,t)),angle=q*Math.PI/2
  let x=Math.cos(angle),y=Math.sin(angle)
- if(curve==='beam'){x=1-q;y=Math.min(1,q*2)}
- else if(curve==='segmented'){x=1-q**.85;y=Math.sin(angle)**.6}
- else if(curve==='lancet'){x=(1-q)**.85;y=q**.72}
+ if(curve==='pointed'){y=.78*Math.sin(angle)+.22*q}
+ else if(curve==='beam'){x=1-q**power;y=Math.min(1,q*2)}
+ else if(curve==='segmented'){x=1-q**(.85*power);y=Math.sin(angle)**.6}
+ else if(curve==='lancet'){x=(1-q)**(.85*power);y=q**.72}
  else if(curve==='rooted'){x=Math.cos(angle)**power;y=Math.sin(angle)**1.25}
  else if(curve==='round'){x=Math.cos(angle)**power;y=Math.sin(angle)}
  return {x,y}
