@@ -16,8 +16,8 @@ export function explorationProgress(w,r){
 }
 export function mapGoal(g,goal,mode,visible){
  if(!goal||!explorationPolicy(mode).goal)return null
- if(goal.kind==='gate'&&!g.r.open)return {x:0,z:-17*U}
+ const dest=goal.kind==='gate'&&!g.r.open?{x:0,z:-17*U}:goal
  // The balanced map does not reveal unexplored positions.
- if(mode===1&&!visible.has(cell(goal.x,goal.z)))return null
- return goal
+ if(!visible.has(cell(dest.x,dest.z)))return null
+ return dest
 }
