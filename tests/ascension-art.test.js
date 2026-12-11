@@ -26,13 +26,14 @@ test('relief switches existing meshes and future palette references only in prem
   assert.deepEqual([0,1,2,3,4].map(reliefEnabled),[false,false,true,true,false])
   const base={}, detailed={}, other={}
   const lib={stone:base,reliefActive:false,reliefPairs:[['stone',base,detailed]]}
-  const a={material:base},b={material:other}
+  const a={material:base},b={material:other},batch={material:base,isInstancedMesh:true}
   let traversals=0
-  const root={traverse(fn){traversals++;fn(a);fn(b)}}
+  const root={traverse(fn){traversals++;fn(a);fn(b);fn(batch)}}
   applyPaletteQuality(lib,[root],2)
   assert.equal(a.material,detailed)
   assert.equal(lib.stone,detailed)
   assert.equal(b.material,other)
+  assert.equal(batch.material,base)
   applyPaletteQuality(lib,[root],3)
   assert.equal(traversals,1)
   applyPaletteQuality(lib,[root],4)
