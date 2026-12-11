@@ -22,11 +22,15 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Dependency advisory gate
+        run: mkdir -p qa && npm audit --audit-level=high --json > qa/npm-audit.json
       - run: npm run verify
       - run: node node_modules/playwright-core/cli.js install --with-deps chromium
       - run: npm run qa
       - run: npm run test:portable
       - run: npm run build
+      - run: npm run portable
+      - run: node tools/release-check.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
