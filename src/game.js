@@ -1,6 +1,6 @@
 import { quest } from './quests.js'
 import { tutorialInit,tutorialTick,tutorialMark } from './tutorial.js'
-import { omenState,tickOmen } from './omens.js'
+import { omenState,tickOmen,attractFracture } from './omens.js'
 import { recoveryRates,forbiddenPowers,forbiddenCost,forbiddenStatus,forbiddenReasons } from './abyss.js'
 import { tickImpacts, tickContact } from './steel.js'
 import { chamberNames } from './chambers.js'
@@ -375,6 +375,7 @@ export class Game {
     this.s.corruption=clamp(this.s.corruption+power.corruption,0,100)
     this[power.effect]=power.seconds
     this.abyssCooldown=18
+    attractFracture(this)
     this.cool=Math.max(this.cool,.65)
     this.noise=Math.max(this.noise,.8)
     this.corrupt()

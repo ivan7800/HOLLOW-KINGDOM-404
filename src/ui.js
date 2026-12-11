@@ -737,7 +737,7 @@ function forbiddenJournal(){
  panel('forbidden',tr('Poderes prohibidos|Forbidden powers'),forbiddenPowers.map(power=>[
    tr(power.name),()=>forbiddenDetail(power),
    forbiddenStatus(g,power.id)==='ready'?tr('Disponible|Available'):tr(forbiddenReasons[forbiddenStatus(g,power.id)])
- ]),{back:abyssJournal,label:g.s.corruption+'% · '+Math.floor(g.s.mana)+' MP',text:'<p>'+tr('Cada invocación consume maná, aumenta la corrupción hasta un máximo del 100% y exige 18 segundos de recuperación en juego. Al salir de la región o cargar una partida se pierden los efectos activos.|Each invocation spends mana, raises corruption up to 100% and requires 18 seconds of active play to recover. Leaving the region or loading a save clears active effects.')+'</p>'})
+ ]),{back:abyssJournal,label:g.s.corruption+'% · '+Math.floor(g.s.mana)+' MP',text:'<p>'+tr('Cada invocación consume maná, aumenta la corrupción hasta un máximo del 100% y exige 18 segundos de recuperación en juego. Al salir de la región o cargar una partida se pierden los efectos activos. Desde el 50% de corrupción, invocar atrae una grieta: obsérvala a distancia para revelar vestigios temporalmente.|Each invocation spends mana, raises corruption up to 100% and requires 18 seconds of active play to recover. Leaving the region or loading a save clears active effects. From 50% corruption, invoking attracts a fracture: watch it from a distance to temporarily reveal vestiges.')+'</p>'})
 }
 function forbiddenDetail(power){
  const status=forbiddenStatus(g,power.id)

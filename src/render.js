@@ -240,6 +240,14 @@ export class Renderer {
     this.omenRoot.add(this.omenEye)
     this.omenEye.position.y=1.6
     this.omenEye.scale.set(.75,.38,.2)
+    this.omenFracture=f.group(this.omenRoot,0,1.7,0)
+    for(let i=0;i<3;i++){
+      const m=new T.Mesh(f.geo.ring,this.omenMaterial)
+      m.scale.set(1.05+i*.38,1.6+i*.24,1)
+      m.rotation.z=(i-1)*.34
+      this.omenFracture.add(m)
+    }
+    this.omenFracture.visible=false
     const impactGeo=new T.BufferGeometry()
     impactGeo.setAttribute('position',new T.BufferAttribute(new Float32Array(144),3).setUsage(T.DynamicDrawUsage))
     impactGeo.setAttribute('color',new T.BufferAttribute(new Float32Array(144),3).setUsage(T.DynamicDrawUsage))
@@ -436,10 +444,15 @@ export class Renderer {
       this.omenRoot.rotation.y=Math.atan2(p.x-omen.x,p.z-omen.z)
       this.omenMaterial.opacity=omenOpacity(omen)*.57
       this.omenMaterial.color.setHex(omen.kind==='eye'?0xef9fa6:omen.kind==='mirror'?0xc2b1ff:0xb7d8e6)
+      this.omenFracture.visible=omen.kind==='fracture'
+      this.omenFracture.rotation.z=.08*Math.sin(t*.8)
+      if(this.omenFracture.visible){
+        this.omenMaterial.color.setHex(omen.claimed?0xc2dfc8:0xc2a2eb)
+      }
       this.omenEye.visible=omen.kind==='eye'
       this.omenEye.rotation.y=t*.65
       for(const [i,ghost] of this.omenFigures.entries()){
-        ghost.visible=omen.kind!=='eye'&&(i===0||omen.kind==='procession')
+        ghost.visible=omen.kind!=='eye'&&omen.kind!=='fracture'&&(i===0||omen.kind==='procession')
         ghost.position.set(i===0?0:(i===1?-.82:.82),.12*Math.sin(t*1.7+i),i===0?0:.45)
         ghost.rotation.y=omen.kind==='mirror'?Math.PI:0
       }
