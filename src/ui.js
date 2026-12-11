@@ -1,4 +1,5 @@
 import { tutorialStep } from './tutorial.js'
+import { explorationModes,explorationPolicy,mapTiles,explorationProgress,mapGoal } from './exploration.js'
 import { traces, passage } from './discovery.js'
 import { inventoryOrders,inventoryGrades,itemGrade,inventoryList,compareGear } from './inventory.js'
 import { condition } from './quests.js'
@@ -177,6 +178,7 @@ function event(k, v) {
   if (k === 'ending') {sound.cue('ending');ending(v)}
 }
 function game(s) {
+  mapZoom=1
   Object.assign(bagView,{slot:-1,order:'category',equipped:false})
   try {
     view ??= new Renderer(cv, cfg)
@@ -470,7 +472,7 @@ function settings(at = 0) {
     ['bob', 'Balanceo de cámara|Head bob', 0, 100, 10],
     ['music', 'Música|Music', 0, 100, 5],
     ['fx', 'Efectos|Effects', 0, 100, 5],
-    ['guide', 'Orientación|Guidance'],
+    ['guide', 'Modo de exploración|Exploration mode', explorationModes.map(tr)],
     ['tutorial','Tutorial inicial|First steps tutorial'],
     ['sub', 'Subtítulos de peligro|Danger captions'],
     ['large', 'Texto grande|Large text'],
@@ -829,9 +831,16 @@ function bestiary() {
     { back: book, label: tr('Enemigos derrotados|Defeated foes') },
   )
 }
+let mapZoom=1
 function map() {
-  panel('map', tr(g.w.name), [], {
+  const progress=explorationProgress(g.w,g.r)
+  const zoomBy=d=>{mapZoom=clamp(mapZoom+d,1,2.5);map()}
+  panel('map', tr(g.w.name), [
+    [tr('Zoom|Zoom'),()=>zoomBy(mapZoom>=2.5?-1.5:.5),mapZoom.toFixed(1)+'×',false,d=>zoomBy(d*.5)],
+    [tr('Modo de exploración|Exploration mode'),()=>{cfg.guide=(cfg.guide+1)%3;apply();map()},tr(explorationModes[cfg.guide])]
+  ], {
     wide: true,
+    label:tr(explorationModes[cfg.guide])+' · '+progress.visited+' / '+progress.total+' '+tr('casillas exploradas|tiles explored'),
     text:
       '<canvas id="map" width="1200" height="640"></canvas><small>' +
       tr(
@@ -844,35 +853,36 @@ function map() {
     s = g.s,
     marks = new Set(g.r.marks),
     goal = (cfg.guide&&cfg.tutorial&&tutorialStep(g)?.goal)||g.goal()
-  const visible=[...w.tiles].filter(([k,o])=>marks.has(k)||(!o.type?.startsWith('secret-')||g.r.rite===2)&&(cfg.guide||g.echo)).map(([,o])=>o)
+  const visibleEntries=mapTiles(w,g.r,cfg.guide,!!g.echo),visible=visibleEntries.map(([,o])=>o)
+  const visibleKeys=new Set(visibleEntries.map(([k])=>k))
+  const policy=explorationPolicy(cfg.guide)
+  const marker=mapGoal(g,goal,cfg.guide,visibleKeys)
   const xs=[s.x,...visible.map(o=>o.x)].map(v=>v/U),zs=[s.z,...visible.map(o=>o.z)].map(v=>v/U)
   const minX=Math.min(...xs)-2,maxX=Math.max(...xs)+2,minZ=Math.min(...zs)-2,maxZ=Math.max(...zs)+2
-  const scale=Math.min(32,1120/(maxX-minX),570/(maxZ-minZ))
-  c.translate(600-(minX+maxX)/2*scale,320-(minZ+maxZ)/2*scale)
+  const scale=Math.min(32,1120/(maxX-minX),570/(maxZ-minZ))*mapZoom
+  const cx=mapZoom===1?(minX+maxX)/2:s.x/U,cz=mapZoom===1?(minZ+maxZ)/2:s.z/U
+  c.translate(600-cx*scale,320-cz*scale)
   c.scale(scale,scale)
-  for (let [k, o] of w.tiles) {
+  for (let [k, o] of visibleEntries) {
     let visited = marks.has(k)
-    if (!visited && o.type?.startsWith('secret-') && g.r.rite!==2) continue
-    if (!visited && !cfg.guide && !g.echo) continue
     c.fillStyle = w.closed.has(k) ? '#873d33' : visited ? '#937854' : '#344143'
     c.fillRect(o.x / U - 0.48, o.z / U - 0.48, 0.96, 0.96)
   }
-  if(cfg.guide&&goal){
+  if(policy.route&&goal){
     const dest=goal.kind==='gate'&&!g.r.open?{x:0,z:-17*U}:goal
     const route=path(w,s,dest)
     if(route.length){c.beginPath();c.moveTo(s.x/U,s.z/U);for(const t of route)c.lineTo(t.x/U,t.z/U);c.strokeStyle='#e7c889';c.lineWidth=.12;c.setLineDash([.22,.18]);c.stroke();c.setLineDash([])}
   }
-  for (let o of [...w.objects, goal]) {
+  for (let o of [...w.objects.filter(o=>o!==goal),marker].filter(Boolean)) {
     if (
-      (o !== goal && g.spent(o)) ||
-      (o !== goal && !marks.has(cell(o.x, o.z))) ||
-      (o === goal && !cfg.guide)
+      (o !== marker && g.spent(o)) ||
+      (o !== marker && !marks.has(cell(o.x, o.z)))
     )
       continue
     c.save()
     c.translate(o.x / U, o.z / U)
     c.rotate(0.785)
-    c.fillStyle = o === goal ? '#ffd385' : o.kind==='rite' ? (g.r.rite===2?'#9bd18a':'#d6a5ff') : '#8fdacd'
+    c.fillStyle = o === marker ? '#ffd385' : o.kind==='rite' ? (g.r.rite===2?'#9bd18a':'#d6a5ff') : '#8fdacd'
     c.fillRect(-0.35, -0.35, 0.7, 0.7)
     c.restore()
   }
@@ -1121,8 +1131,9 @@ function action(k) {
   if (k === 'bag') bag()
   if (k === 'help') help()
   if (k === 'guide') {
-    cfg.guide = 1 - cfg.guide
+    cfg.guide = (cfg.guide+1)%3
     apply()
+    notify(explorationModes[cfg.guide])
   }
   if (k === 'swap') {
     let p = g.s,
@@ -1183,7 +1194,7 @@ function updateHUD(now) {
     let goal = tutorial?.goal||g.goal(),
       dest = goal
     if (goal.kind === 'gate' && !g.r.open) dest = { x: 0, z: -17 * U }
-    let aim = waypoint(w, s, dest),
+    let aim = explorationPolicy(cfg.guide).route ? waypoint(w, s, dest) : dest,
       angle = wrap(bearing(s, aim) - s.yaw)
     $('goal').innerHTML =
       (tutorial?'<small>'+tr('Primeros pasos|First steps')+' · '+(tutorial.index+1)+'/7</small><br><strong>'+tr(tutorial.title)+'</strong><br>':'')+
