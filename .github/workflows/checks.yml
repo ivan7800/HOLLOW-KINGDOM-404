@@ -41,8 +41,11 @@ jobs:
             qa/screens/10-camara.jpg
             qa/screens/11-presagio.jpg
             qa/screens/12-poder-prohibido.jpg
+            qa/screens/13-cronica.jpg
+            qa/screens/ascension-materials-*.jpg
+            qa/screens/06-portable.jpg
             qa/screens/region-*.jpg
             qa/browser.json
             qa/portable.json
-          retention-days: 7
+          retention-days: 30
           if-no-files-found: warn
