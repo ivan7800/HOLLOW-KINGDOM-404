@@ -73,7 +73,10 @@ try {
     const sample={s:{life:120,zone:2,corruption:75,sta:100},danger:false}
     a.update(sample,false)
     if(a.mode!=='explore'||a.zone!==2)throw Error('regional score state')
+    a.tone(130,.6,.01,400,'sine',.1,true)
+    if(!a.trackVoices.size)throw Error('track voice registration')
     sample.danger=true;a.update(sample,false)
+    if(a.trackVoices.size)throw Error('old track voices not retired')
     if(a.mode!=='battle')throw Error('battle score state')
     sample.boss={hp:40};a.update(sample,false)
     if(a.mode!=='boss')throw Error('keeper score state')
