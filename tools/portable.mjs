@@ -9,6 +9,7 @@ const css = read('dist/style.css', 'utf8').replace(/url\(([^)]+)\)/g, (_, file) 
 })
 let html = read('dist/index.html', 'utf8')
   .replace(/<link [^>]*>/g, '')
+  .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data: blob:; font-src data:; media-src data: blob:; object-src \'none\'; base-uri \'none\'; form-action \'none\'">')
   .replace('</head>', () => '<style>' + css + '</style></head>')
 let script = read('dist/hollow.js', 'utf8').replaceAll('</script', '<\\/script')
 html = html.replace(
