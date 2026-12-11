@@ -3,7 +3,7 @@ import { spellCost } from './abyss.js'
 import { staminaCost } from './mastery.js'
 import { cycleScale,cycleOf } from './cycles.js'
 import { count as recordEvent } from './chronicle.js'
-import { contactPoint,addImpact,poiseHit,contactFeedback,firstContact } from './steel.js'
+import { contactPoint,addImpact,poiseHit,contactFeedback,firstContact,meleeArc,openingMultiplier } from './steel.js'
 import { dist, front, bearing, clamp, wrap } from './math.js'
 import { walk, free, sight, height } from './physics.js'
 import { stats, xp, grant } from './rpg.js'
@@ -26,6 +26,7 @@ export function spawn(q, id, zone, cycle=0) {
     second,
     max,
     damageScale:scaling.damage,
+    cycle,
     hp: max,
     home: { ...q },
     yaw: Math.PI,
@@ -113,7 +114,7 @@ function impact(g, hit) {
     let r = dist(e, p)
     if (
       r > (area ? 6 : b.range + (e.boss ? 0.65 : 0)) ||
-      (!area && (!front(p, e, heavy ? 1.14 : 0.82) || Math.abs(Math.tan(p.pitch) * r) > 2.5))
+      (!area && (!front(p, e, meleeArc(b.style,heavy)) || Math.abs(Math.tan(p.pitch) * r) > 2.5))
     )
       continue
     if (!sight(g.w,p,e)) {
@@ -126,6 +127,10 @@ function impact(g, hit) {
     if (!heavy && !area && b.style !== 4) break
   }
   if(!magic){
+    if(!landed&&!wall&&Math.abs(p.pitch)<.55){
+      const range=b.range*Math.cos(p.pitch)
+      wall=firstContact(g.w,p,{x:p.x+Math.sin(p.yaw)*range,z:p.z-Math.cos(p.yaw)*range},free)
+    }
     if(landed)contactFeedback(g,b.style,'hit',heavy)
     else if(wall){
       contactFeedback(g,b.style,'wall',heavy)
@@ -138,7 +143,8 @@ export function hurt(g, e, n, el, hard = false) {
   if (e.hp <= 0) return
   if (el && e.el === el) n *= 0.68
   if (el && e.el === (el % 4) + 1) n *= 1.35
-  if (e.stance === 'guard' && e.state === 'pursue' && !hard && front(e, g.s, 1)) n *= 0.45
+  if (e.stance === 'guard' && ['guard','pursue'].includes(e.state) && e.stun<=0 && !hard && front(e, g.s, 1)) n *= 0.45
+  n *= openingMultiplier(e)
   if (el === 2) e.chill = 2.3
   if (el === 4) e.poison = 4
   if (hard && !e.boss) e.stun = 0.42
