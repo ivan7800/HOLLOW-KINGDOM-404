@@ -10,7 +10,7 @@ import { AdaptiveResolution, renderRatio, distanceSquared, nearestLamps } from '
 import { sceneProfile } from './visual-style.js'
 import { omenOpacity } from './omens.js'
 import { abyssTier } from './abyss.js'
-import { attackMotion,impactVertices } from './steel.js'
+import { attackMotion,impactVertices,contactPose } from './steel.js'
 function prop(f, scene, o, w) {
   let k = o.kind,
     p = f.group(scene, o.x, o.y, o.z),
@@ -453,16 +453,17 @@ export class Renderer {
     let { weapon, shield } = this.hand,
       hit = g.attack,
       pose = attackMotion(hit,style),
+      contact = contactPose(g.contactFx),
       sw = pose.swing,
       heavy = hit?.mode === 'heavy',
       wide = clamp(cam.aspect / 1.6, 0.52, 1.4)
     weapon.position.set(
       (0.52 - sw * 0.55) * wide,
       -0.415 + bob * 0.018 + sw * 0.17 - g.charge * 0.045,
-      -0.68 - sw * 0.15,
+      -0.68 - sw * 0.15 + contact.recoil*.065,
     )
     weapon.rotation.set(
-      -0.81 - sw * 0.63 + pose.wind * .68 + g.charge * 0.55,
+      -0.81 - sw * 0.63 + pose.wind * .68 + g.charge * 0.55 + contact.recoil*.13,
       -0.18,
       style === 2 ? -0.21 + pose.wind*.12 : -0.22 + sw * (heavy ? 1.12 : .92) - pose.wind*.45 - g.charge * 0.43,
       'ZXY',
@@ -470,9 +471,9 @@ export class Renderer {
     shield.position.set(
       (g.block ? -0.28 : -0.57) * wide,
       (g.block ? -0.21 : -0.51) - bob * 0.012,
-      -0.64,
+      -0.64 + contact.shield*.055,
     )
-    shield.rotation.set(-0.24, 0.52, 0)
+    shield.rotation.set(-0.24+contact.shield*.12, 0.52, 0)
     this.renderer.info.reset()
     this.renderer.clear()
     this.renderer.render(sc, cam)
