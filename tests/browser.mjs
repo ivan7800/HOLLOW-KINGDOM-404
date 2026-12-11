@@ -147,6 +147,23 @@ try {
   })
   await wait(() => qa.page === 'play')
   record('synthetic standard pad menu navigation A, B, down, Start')
+  await p.evaluate(()=>{
+    const saved=[...qa.cfg.padCombat]
+    qa.cfg.padCombat=[7,5,4,6,2]
+    fakePad.buttons[7].pressed=true;qa.pad()
+    if(!qa.controls.sample().light)throw Error('remapped pad trigger did not activate light')
+    fakePad.buttons[7].pressed=false;qa.pad()
+    qa.cfg.padCombat=saved
+    qa.controls.reset()
+    const keys=[...qa.cfg.keyCombat]
+    qa.cfg.keyCombat=['KeyR','KeyX','KeyC','KeyF','KeyQ']
+    window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyR',bubbles:true}))
+    if(!qa.controls.sample().light)throw Error('remapped keyboard did not activate light')
+    window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyR',bubbles:true}))
+    qa.cfg.keyCombat=keys
+    qa.controls.reset()
+  })
+  record('synthetic remapped keyboard and gamepad combat actions')
   await p.evaluate(() => tap(8))
   await wait(() => qa.page === 'map')
   assert(
