@@ -199,7 +199,7 @@ export class Renderer {
     this.lampOrigin = null
     let w = (this.w = g.w),
       sc = (this.scene = new T.Scene()),
-      f = (this.f = new Forms(palette(w,this.cfg.quality)))
+      f = (this.f = new Forms(palette(w)))
     this.sceneStyle = sceneProfile(w.theme)
     this.ascensionStyle = ascensionProfile(w.theme)
     sc.fog = new T.FogExp2(w.sky, 0.028)
