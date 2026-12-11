@@ -6,6 +6,7 @@ import { explorationModes,explorationPolicy,mapTiles,explorationProgress,mapGoal
 import { traces, passage } from './discovery.js'
 import { inventoryOrders,inventoryGrades,itemGrade,inventoryList,compareGear } from './inventory.js'
 import { itemIllustration } from './item-art.js'
+import { expeditionReward } from './expedition.js'
 import { condition } from './quests.js'
 import { vows } from '../data/people.js'
 import { merchandise, buy, sell, upgrade, craft } from './economy.js'
@@ -802,6 +803,14 @@ function chronicleGroup(category){
   earned.has(x.id)?tr('Conseguido|Unlocked'):Math.min(a[x.key],x.target)+' / '+x.target
  ]),{back:chronicleJournal,wide:true,label:list.filter(x=>earned.has(x.id)).length+' / '+list.length})
 }
+function expeditionJournal(){
+ const found=Object.values(g.s.zones).filter(r=>r.annexClaimed).length
+ const rows=regions.map((region,id)=>{
+  const claimed=!!g.s.zones[id]?.annexClaimed,reward=expeditionReward(id)
+  return [tr(region[0]),()=>read(tr(reward.name)+' · '+name(reward.item)+' × '+reward.quantity+' · +'+reward.coins+' ◈ · +'+reward.xp+' XP',expeditionJournal),claimed?tr('Descubierto|Discovered'):tr('Sin descubrir|Undiscovered'),!claimed]
+ })
+ panel('expeditions',tr('Lugares olvidados|Forgotten landmarks'),rows,{wide:true,back:book,label:found+' / 12',text:'<p>'+tr('Explora hasta el extremo de cada anexo regional para reclamar una recompensa única por campaña. Los lugares no descubiertos permanecen ocultos.|Explore to the end of each regional annex to claim a one-time reward per campaign. Undiscovered landmarks remain hidden.')+'</p>'})
+}
 function book() {
   let rows = g.s.codex.map((i) => [
     tr(regions[i >> 1][0]) + ' · ' + (i % 2 ? 'II' : 'I'),
@@ -810,6 +819,7 @@ function book() {
   rows.unshift(
     [tr('Los ausentes · Vestigios|The absent · Vestiges'), memories],
     [tr('Crónica de Vaelthar|Chronicle of Vaelthar'),chronicleJournal],
+    [tr('Lugares olvidados|Forgotten landmarks'),expeditionJournal],
     [tr('Encargos|Quests'), quests],
     [tr('Ritos regionales|Regional rites'), ritualJournal],
     [tr('El abismo interior|The abyss within'), abyssJournal],
@@ -950,6 +960,9 @@ function map() {
     c.fillStyle = o === marker ? '#ffd385' : o.kind==='rite' ? (g.r.rite===2?'#9bd18a':'#d6a5ff') : '#8fdacd'
     c.fillRect(-0.35, -0.35, 0.7, 0.7)
     c.restore()
+  }
+  if(g.r.annexClaimed&&w.annex&&marks.has(w.annex.end.join(','))){
+    c.beginPath();c.arc(w.annex.end[0],w.annex.end[1],.32,0,Math.PI*2);c.fillStyle='#9bd18a';c.fill()
   }
   c.translate(s.x / U, s.z / U)
   c.rotate(s.yaw)
