@@ -67,6 +67,9 @@ export class Forms {
       let mesh = new T.InstancedMesh(b.g, b.mat, b.trans.length)
       b.trans.forEach((a, i) => mesh.setMatrixAt(i, a))
       mesh.computeBoundingSphere()
+      // Instances already contain world transforms. The static batch itself never moves.
+      mesh.updateMatrix()
+      mesh.matrixAutoUpdate=false
       mesh.userData.detail = b.detail
       parent.add(mesh)
     }
