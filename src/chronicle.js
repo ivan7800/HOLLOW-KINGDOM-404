@@ -11,13 +11,18 @@ export function count(s,key){
  const c=chronicleInit(s)
  c.counts[key]=Math.min(limit,c.counts[key]+1)
 }
+const cacheIds=new Map()
+function vestigeIds(id){
+ if(!cacheIds.has(id))cacheIds.set(id,world(id).objects.filter(o=>o.kind==='cache').map(o=>o.id))
+ return cacheIds.get(id)
+}
 export function chronicleStats(s){
  const zones=Object.entries(s.zones),c=s.chronicle
  let traces=0
  for(const [id,r] of zones){
   if(!r.taken.length)continue
   const taken=new Set(r.taken)
-  traces+=world(+id).objects.filter(o=>o.kind==='cache'&&taken.has(o.id)).length
+  traces+=vestigeIds(+id).filter(k=>taken.has(k)).length
  }
  return {regions:zones.length,keepers:zones.filter(([,r])=>r.boss).length,
  crypts:zones.filter(([,r])=>r.side).length,rites:zones.filter(([,r])=>r.rite===2).length,
