@@ -1,6 +1,6 @@
 import { quest } from './quests.js'
 import { omenState,tickOmen } from './omens.js'
-import { recoveryRates } from './abyss.js'
+import { recoveryRates,forbiddenPowers,forbiddenCost,forbiddenStatus,forbiddenReasons } from './abyss.js'
 import { tickImpacts } from './steel.js'
 import { chamberNames } from './chambers.js'
 import { hazards } from './hazards.js'
@@ -66,6 +66,7 @@ export class Game {
     this.weather = 0
     this.riteState = riteState()
     this.omen = omenState(id)
+    this.abyssCooldown=0
     this.impacts=[]
     this.elapsed = 0
     this.walked = 0
@@ -360,6 +361,22 @@ export class Game {
     this.enter(s.zone, 'front')
     this.checkpoint()
   }
+  castForbidden(id){
+    const status=forbiddenStatus(this,id)
+    if(status!=='ready'){this.msg(forbiddenReasons[status]);return false}
+    const power=forbiddenPowers.find(p=>p.id===id)
+    this.s.mana-=forbiddenCost(this,power)
+    this.s.corruption=clamp(this.s.corruption+power.corruption,0,100)
+    this[power.effect]=power.seconds
+    this.abyssCooldown=18
+    this.cool=Math.max(this.cool,.65)
+    this.noise=Math.max(this.noise,.8)
+    this.corrupt()
+    this.sound('magic',this.s)
+    this.checkpoint()
+    this.msg(power.name)
+    return true
+  }
   use(k = this.s.gear[5]) {
     let p = this.s,
       it = items[k],
@@ -400,6 +417,7 @@ export class Game {
       a = stats(p)
     if (p.life <= 0) return
     this.elapsed += dt
+    this.abyssCooldown=Math.max(0,this.abyssCooldown-dt)
     p.time += dt
     if (this.ride) {
       let l = this.ride

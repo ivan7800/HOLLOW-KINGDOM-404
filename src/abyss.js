@@ -17,3 +17,31 @@ export function recoveryRates(c,danger,guard,dex){
  const t=abyssTier(c)
  return {mana:(danger?1.25:2.65)*t.mana,stamina:(guard?8:23+dex)*t.stamina}
 }
+
+export const forbiddenPowers=Object.freeze([
+ {id:'sight',min:25,mana:12,corruption:3,effect:'echo',seconds:16,name:'La visión de los ausentes|Sight of the absent',description:'Revela vestigios y amplía temporalmente el mapa.|Reveals vestiges and temporarily expands the map.'},
+ {id:'mantle',min:50,mana:20,corruption:5,effect:'ward',seconds:9,name:'El manto de la grieta|Mantle of the fracture',description:'Reduce el daño recibido durante nueve segundos.|Reduces incoming damage for nine seconds.'},
+ {id:'fury',min:75,mana:24,corruption:7,effect:'buff',seconds:8,name:'La ira de Vaelthar|Wrath of Vaelthar',description:'Amplifica el daño ofensivo un 35% durante ocho segundos.|Increases offensive damage by 35% for eight seconds.'}
+].map(Object.freeze))
+export function forbiddenCost(g,power){
+ return power.mana*(g.w.hazard==='hush'?2:1)
+}
+export function forbiddenStatus(g,id){
+ const p=forbiddenPowers.find(p=>p.id===id)
+ if(!p)return 'unknown'
+ if(g.s.life<=0||g.ride||g.attack||g.cool>0||g.stagger>0||g.dodge>0)return 'busy'
+ if(g.s.corruption<p.min)return 'locked'
+ if(g.abyssCooldown>0)return 'cooldown'
+ if(g[p.effect]>0)return 'active'
+ if(g.s.mana<forbiddenCost(g,p))return 'mana'
+ return 'ready'
+}
+export const forbiddenReasons=Object.freeze({
+ unknown:'Poder desconocido|Unknown power',
+ busy:'No puedes invocarlo ahora|You cannot invoke it now',
+ locked:'Corrupción insuficiente|Insufficient corruption',
+ cooldown:'El abismo guarda silencio|The abyss is silent',
+ active:'El poder sigue activo|Power already active',
+ mana:'Maná insuficiente|Insufficient mana',
+ ready:'Disponible|Available'
+})

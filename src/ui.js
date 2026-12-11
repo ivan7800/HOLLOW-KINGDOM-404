@@ -13,7 +13,7 @@ import { bi, dist, front, bearing, wrap, clamp } from './math.js'
 import { waypoint, path, sight, cell, U } from './physics.js'
 import { Controls, config } from './input.js'
 import { rites, riteStatus, nearRite, riteCompass } from './rites.js'
-import { abyssTier,abyssTiers,spellCost } from './abyss.js'
+import { abyssTier,abyssTiers,spellCost,forbiddenPowers,forbiddenCost,forbiddenStatus,forbiddenReasons } from './abyss.js'
 import { chamberNames } from './chambers.js'
 import { Sound } from './audio.js'
 import { Renderer } from './render.js'
@@ -724,11 +724,25 @@ function abyssJournal(){
  const tier=abyssTier(g.s.corruption),a=stats(g.s)
  const pct=v=>Math.round((v-1)*100)
  const signed=v=>(v>0?'+':'')+v+'%'
- panel('abyss',tr('El abismo interior|The abyss within'),abyssTiers.map(t=>[
+ panel('abyss',tr('El abismo interior|The abyss within'),[[tr('Poderes prohibidos|Forbidden powers'),forbiddenJournal],...abyssTiers.map(t=>[
    (tier===t?'◆ ':'◇ ')+tr(t.name)+' · '+t.min+'%',
    ()=>read(tr(t.name)+' · '+tr('Regeneración de maná|Mana recovery')+' '+signed(pct(t.mana))+' · '+tr('Recuperación de resistencia|Stamina recovery')+' '+signed(pct(t.stamina))+' · '+tr('Coste base de hechizos|Base spell cost')+' '+signed(pct(t.spell))+' · '+tr('Alcance adicional de vestigios|Extra vestige range')+' '+t.cache+' m',abyssJournal),
    tier===t?tr('Actual|Current'):''
- ]),{back:book,label:g.s.corruption+'% · '+tr(tier.name),text:'<p>'+tr('El poder tiene un precio: mayor daño recibido, peor recuperación física y presagios más frecuentes. Los umbrales del velo (35%), aparición hostil (60%) y finales (30% / 65%) se conservan.|Power has a price: greater incoming damage, slower physical recovery and more frequent omens. Veil (35%), hostile manifestation (60%) and ending thresholds (30% / 65%) are unchanged.')+'</p><small>'+tr('Coste actual del conjuro|Current spell cost')+' '+spellCost(a.spell.mp,g.s.corruption,g.w.hazard==='hush')+' MP</small>'})
+ ])],{back:book,label:g.s.corruption+'% · '+tr(tier.name),text:'<p>'+tr('El poder tiene un precio: mayor daño recibido, peor recuperación física y presagios más frecuentes. Los umbrales del velo (35%), aparición hostil (60%) y finales (30% / 65%) se conservan.|Power has a price: greater incoming damage, slower physical recovery and more frequent omens. Veil (35%), hostile manifestation (60%) and ending thresholds (30% / 65%) are unchanged.')+'</p><small>'+tr('Coste actual del conjuro|Current spell cost')+' '+spellCost(a.spell.mp,g.s.corruption,g.w.hazard==='hush')+' MP</small>'})
+}
+function forbiddenJournal(){
+ panel('forbidden',tr('Poderes prohibidos|Forbidden powers'),forbiddenPowers.map(power=>[
+   tr(power.name),()=>forbiddenDetail(power),
+   forbiddenStatus(g,power.id)==='ready'?tr('Disponible|Available'):tr(forbiddenReasons[forbiddenStatus(g,power.id)])
+ ]),{back:abyssJournal,label:g.s.corruption+'% · '+Math.floor(g.s.mana)+' MP',text:'<p>'+tr('Cada invocación consume maná, aumenta la corrupción hasta un máximo del 100% y exige 18 segundos de recuperación en juego. Al salir de la región o cargar una partida se pierden los efectos activos.|Each invocation spends mana, raises corruption up to 100% and requires 18 seconds of active play to recover. Leaving the region or loading a save clears active effects.')+'</p>'})
+}
+function forbiddenDetail(power){
+ const status=forbiddenStatus(g,power.id)
+ const rows=status==='ready'?[
+   [tr('Cancelar|Cancel'),forbiddenJournal],
+   [tr('Invocar y asumir el precio|Invoke and accept the price'),()=>{if(g.castForbidden(power.id))play();else forbiddenJournal()}]
+ ]:[[tr(forbiddenReasons[status]),forbiddenJournal]]
+ panel('forbidden-detail',tr(power.name),rows,{back:forbiddenJournal,label:forbiddenCost(g,power)+' MP · +'+power.corruption+'% ◇',text:'<p>'+tr(power.description)+'</p><p>'+tr('Corrupción mínima|Minimum corruption')+': '+power.min+'% · '+tr('Duración|Duration')+': '+power.seconds+' s.</p><small>'+tr('Corrupción después de invocar|Corruption after invocation')+': '+Math.min(100,g.s.corruption+power.corruption)+'%</small>'})
 }
 function ritualJournal() {
   const known=Object.keys(g.s.zones).map(Number).filter(n=>g.s.zones[n].rite>0)

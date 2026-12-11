@@ -15,3 +15,5 @@ Base: 10d7f5dc5572181090c4242a2809ccc9b4bc5ad3 (v0.9.0). Rama activa: abyssal/se
 - PR #7 fusionado 1f0e4cb tras CI 48751248140 (63/63; campaña completa automatizada, navegador y portátil). PR #6 publicado. Fase 6 Bestiary Awakening: sentidos por rol, alertas de grupo, flanqueo y tercera acción de cada jefe; CI pendiente. Pruebas físicas y balance humano pendientes.
 
 - PR #8 fusionado 61b5efd tras CI 48757473691 (67/67; campaña automatizada y navegador/portátil); Steel & Blood publicado. Fase 7 The Cosmic Abyss: cinco niveles con recuperación, coste, presagios, alcance de vestigios, niebla y diario. CI pendiente; equilibrio humano, poderes activos y decisiones narrativas adicionales pendientes.
+
+- Cosmic Abyss II: poderes activos desde diario, coste persistente, cancelación, umbrales, tiempo de recuperación y pruebas. CI conjunta pendiente; primera entrega verify superado. No declarar balance humano ni nuevos caminos narrativos.

@@ -37,3 +37,31 @@ test('canonical veil and hostile thresholds remain stable, including old saves',
  g.s.corruption=30;assert.equal(g.ends()[1],true)
  assert.equal(new Game(decode(encode(g.s))).r.veil,true)
 })
+
+test('forbidden powers have explicit gates and pay mana and corruption once',()=>{
+ const g=new Game();g.mobs=[];g.s.corruption=24
+ const initialMana=g.s.mana
+ assert.equal(g.castForbidden('sight'),false)
+ assert.equal(g.s.mana,initialMana);assert.equal(g.s.corruption,24)
+ g.s.corruption=25
+ assert.equal(g.castForbidden('sight'),true)
+ assert.equal(g.s.mana,initialMana-12);assert.equal(g.s.corruption,28)
+ assert.equal(g.echo,16);assert.equal(g.abyssCooldown,18)
+ assert.equal(g.castForbidden('sight'),false)
+ assert.equal(g.s.mana,initialMana-12)
+ const restored=new Game(decode(encode(g.s)))
+ assert.equal(restored.s.corruption,28)
+ assert.equal(restored.s.mana,initialMana-12)
+ assert.equal(restored.echo,0)
+})
+test('ward and fury unlock independently, never exceed corruption cap',()=>{
+ const g=new Game();g.mobs=[]
+ g.s.corruption=50;g.s.mana=19
+ assert.equal(g.castForbidden('mantle'),false)
+ g.s.mana=64;assert.equal(g.castForbidden('mantle'),true)
+ assert.equal(g.ward,9);assert.equal(g.s.mana,44);assert.equal(g.s.corruption,55)
+ g.enter(0,'front');g.s.corruption=98;g.s.mana=64
+ assert.equal(g.castForbidden('fury'),true)
+ assert.equal(g.buff,8);assert.equal(g.s.corruption,100);assert.equal(g.s.mana,40)
+ assert.equal(g.castForbidden('unknown'),false)
+})
