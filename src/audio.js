@@ -16,8 +16,7 @@ export class Sound {
     if(!AC)return
     let c
     try {c=this.c=new AC()} catch{return}
-    let
-      out = c.createDynamicsCompressor()
+    const out = c.createDynamicsCompressor()
     out.connect(c.destination)
     this.fx = c.createGain()
     this.music = c.createGain()

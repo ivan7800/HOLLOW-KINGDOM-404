@@ -106,6 +106,7 @@ export function start() {
       menu,
       pad: () => controls.pad(),
       controls,
+      sound,
     }
 }
 function apply() {
