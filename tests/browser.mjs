@@ -63,6 +63,13 @@ try {
   await p.evaluate(() => document.fonts.ready)
   await p.waitForTimeout(700)
   await snap('00-menu')
+  await p.getByRole('button',{name:/Escuchar tema original/}).click()
+  await p.waitForFunction(()=>qa.page==='home'&&qa.sound.c?.state==='running'&&qa.sound.mode==='title'&&qa.sound.trackVoices.size>0&&qa.sound.musicBus.gain.value>.5)
+  await p.evaluate(()=>{
+    const a=qa.sound,expected=130.813*2**(5/12)
+    if(![...a.trackVoices].some(o=>Math.abs(o.frequency.value-expected)<.01))throw Error('original title first note missing')
+  })
+  record('original title music starts on explicit trusted menu interaction without starting game')
   await p.getByText('Nueva partida', { exact: true }).click()
   await wait(() => qa.v?.frames > 2)
   await snap('01-umbral')
