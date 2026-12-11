@@ -252,11 +252,43 @@ try {
     qa.act('book')
   })
   await p.getByText('Ritos regionales',{exact:true}).click()
-  await p.getByText('El muro que recuerda',{exact:true}).waitFor()
+  await p.getByText('El muro que recuerda · Archivo de la ceniza',{exact:true}).waitFor()
   await snap('09-ritos-diario')
   await p.evaluate(() => {tap(1);tap(1)})
   await wait(()=>qa.page==='play')
   record('optional rite discovery, hint, secret wall, one-time reward and journal (QA positioning)')
+  // Isolate chamber movement from combat; QA positioning is used only at the entrance.
+  await p.evaluate(() => {
+    const g=qa.g,s=g.s,w=g.w
+    g.mobs=[];g.fields=[];g.bolts=[]
+    Object.assign(s,{x:w.chamber.anchor.x,z:w.chamber.anchor.z})
+    const dest=w.relic
+    s.yaw=Math.atan2(dest.x-s.x,s.z-dest.z)
+    const advance=()=>{
+      for(let i=0;i<180&&Math.hypot(s.x-dest.x,s.z-dest.z)>1.05;i++)g.tick(.05,{z:1})
+    }
+    const key=Math.round(w.secretDoor.x/2.6)+','+Math.round(w.secretDoor.z/2.6)
+    w.closed.add(key)
+    advance()
+    if(Math.hypot(s.x-dest.x,s.z-dest.z)<3)throw Error('locked chamber collision')
+    w.closed.delete(key)
+    advance()
+    if(Math.hypot(s.x-dest.x,s.z-dest.z)>1.2)throw Error('chamber walk')
+    if(g.nearby()?.kind!=='relic')throw Error('relic focus')
+  })
+  await snap('10-camara')
+  await p.evaluate(()=>{
+    const g=qa.g,coins=g.s.coins
+    qa.act('act')
+    if(g.s.coins!==coins+18||!g.spent(g.w.relic))throw Error('relic reward')
+    qa.act('act')
+    if(g.s.coins!==coins+18)throw Error('duplicate relic reward')
+    const a=g.w.chamber.anchor,s=g.s
+    s.yaw=Math.atan2(a.x-s.x,s.z-a.z)
+    for(let i=0;i<180&&Math.hypot(s.x-a.x,s.z-a.z)>1.05;i++)g.tick(.05,{z:1})
+    if(Math.hypot(s.x-a.x,s.z-a.z)>1.2)throw Error('chamber exit')
+  })
+  record('chamber collision, movement, relic focus, reward and exit (isolated QA positioning)')
   for (let i = 0; i < 12; i++) {
     await p.evaluate((n) => {
       qa.go(n)
