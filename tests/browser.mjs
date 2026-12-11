@@ -440,6 +440,19 @@ try {
       p.pitch = 0.095
     }, i)
     await snap('region-' + String(i + 1).padStart(2, '0'))
+    const decor=await p.evaluate(()=>({planned:qa.v.env.dressing.size,actual:qa.v.env.dressedEdges}))
+    assert.ok(decor.planned>0&&decor.planned<=9&&decor.actual===decor.planned)
+    if([0,5,11].includes(i)){
+      const old=await p.evaluate(()=>{
+        const p=qa.g.s,site=[...qa.v.env.dressing.values()][0]
+        const old={x:p.x,z:p.z,yaw:p.yaw,pitch:p.pitch}
+        p.x=site.x-site.dx*2.2;p.z=site.z-site.dz*2.2
+        p.yaw=Math.atan2(site.dx,-site.dz);p.pitch=.12
+        return old
+      })
+      await snap('region-dressing-'+String(i+1).padStart(2,'0'))
+      await p.evaluate(old=>Object.assign(qa.g.s,old),old)
+    }
     if ([0,5,11].includes(i)) {
       const pose=await p.evaluate(()=>{
         const g=qa.g,a=g.w.annex,p=g.s
