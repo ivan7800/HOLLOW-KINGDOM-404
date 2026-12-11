@@ -17,8 +17,41 @@ const rows=[
 export const regionScores=Object.freeze(rows.map(([name,root,beat,motif,air,ambient])=>Object.freeze({name,root,beat,motif:Object.freeze(motif),air,ambient})))
 // Preserve the existing public-domain Dies irae opening for the title screen.
 const title=Object.freeze([5,4,5,2,4,0,2,2,5,5,7,5,4,2,4,5,4,2,0,0,4,5,7,5,4,2,0,2,4,2,2,null])
-const battle=Object.freeze([0,0,3,1,0,7,6,null,0,3,2,0])
-const keeper=Object.freeze([0,6,0,1,7,0,3,6,1,0,-2,null])
+// Six combat and six keeper compositions, each shared by two adjacent regions.
+const encounterRows=[
+ ['The Debt Comes Due',.61,[0,0,3,1,0,7,6,null,0,3,2,0]],
+ ['Roots in the Current',.57,[0,5,0,3,-2,0,6,null,3,1,0,-2]],
+ ['Vespers of Iron',.65,[0,2,0,-3,1,6,3,null,0,-1,2,-3]],
+ ['The Living Erratum',.59,[0,1,4,0,-2,5,1,null,4,3,-1,0]],
+ ['The Broken Manifest',.63,[0,-5,2,0,7,2,6,null,1,-2,0,5]],
+ ['Below the Last Bell',.54,[0,-1,6,0,3,-5,1,null,6,2,-1,0]]
+]
+const keeperRows=[
+ ['The King Without Eyes',.44,[0,6,0,1,7,0,3,6,1,0,-2,null]],
+ ['A City Without Shore',.48,[0,-2,5,0,6,3,-1,5,0,2,-3,null]],
+ ['The Breath of Gallery IX',.42,[0,0,-5,6,1,-2,0,7,3,0,-1,null]],
+ ['The Name That Flowers',.46,[0,4,3,0,8,1,5,3,-2,1,0,null]],
+ ['The Cradle and the Tide',.45,[0,7,6,-1,0,4,2,7,1,-2,0,null]],
+ ['The Heart Under Stone',.40,[0,1,-5,0,6,-1,3,0,7,-2,1,null]]
+]
+const freezeTracks=rows=>Object.freeze(rows.map(([name,beat,motif])=>Object.freeze({name,beat,motif:Object.freeze(motif)})))
+export const battleScores=freezeTracks(encounterRows),keeperScores=freezeTracks(keeperRows)
+export const originalScore=Object.freeze([...regionScores,...battleScores,...keeperScores])
+export function combatTrack(zone,mode){
+ const n=Math.max(0,Math.min(5,Math.floor((Number.isFinite(zone)?zone:0)/2)))
+ return (mode==='boss'?keeperScores:battleScores)[n]
+}
+// Sparse second voice changes the harmonic colour over a full motif, without extra voice count.
+export function ambientInterval(zone,index){
+ const intervals=[1.5,1.414,1.333,1.5,1.25,1.414,1.333,1.25,1.5,1.333,1.414,1.25]
+ return index%4===0?intervals[zone]??1.5:1.004
+}
+export function ambienceEvent(zone,corruption,stamina,roll){
+ const p=regionScores[zone]||regionScores[0]
+ if(stamina<20)return 'breath'
+ if(corruption>=50&&roll<Math.min(.7,.22+(corruption-50)*.009))return 'whisper'
+ return p.ambient
+}
 export function scoreState(g,paused){
  if(paused)return 'pause'
  if(!g)return 'title'
@@ -28,10 +61,11 @@ export function scoreState(g,paused){
 }
 export function scoreStep(zone,mode,index,corruption=0){
  const p=regionScores[zone]||regionScores[0],root=mode==='title'?0:p.root
- const motif=mode==='title'?title:mode==='boss'?keeper:mode==='battle'?battle:p.motif
+ const combat=mode==='boss'||mode==='battle'?combatTrack(zone,mode):null
+ const motif=mode==='title'?title:combat?combat.motif:p.motif
  const i=index%motif.length,n=motif[i]
- const beat=mode==='boss'?.44:mode==='battle'?.61:mode==='title'?1.5:p.beat
- return {note:n===null?null:130.813*2**((root+n)/12),duration:beat*(n===null?2:1),voices:mode==='boss'?[1,.5,1.5,2]:mode==='battle'?[1,.5,2]:[1,.5,1.004],cutoff:mode==='boss'?920:mode==='battle'?660:360+zone*17,detune:corruption>=75?-.012:corruption>=50?-.005:0,rest:n===null}
+ const beat=combat?combat.beat:mode==='title'?1.5:p.beat
+ return {note:n===null?null:130.813*2**((root+n)/12),duration:beat*(n===null?2:1),voices:mode==='boss'?[1,.5,1.5,2]:mode==='battle'?[1,.5,2]:[1,.5,mode==='explore'?ambientInterval(zone,index):1.004],cutoff:mode==='boss'?920:mode==='battle'?660:360+zone*17,detune:corruption>=75?-.012:corruption>=50?-.005:0,rest:n===null}
 }
 export function audioPosition(pos,s){
  if(!pos||!s)return {pan:0,vol:1}
