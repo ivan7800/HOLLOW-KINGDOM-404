@@ -133,6 +133,7 @@ function notify(s) {
 }
 function event(k, v) {
   if (k === 'msg') notify(v)
+  if(k==='omen'&&cfg.sub&&performance.now()>=until)notify(v)
   if (k === 'save') write()
   if (k === 'zone') {
     zoneTime = performance.now() + 4100
