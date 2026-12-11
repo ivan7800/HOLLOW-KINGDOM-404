@@ -6,7 +6,7 @@ import { ascensionProfile, lampPower } from './ascension-art.js'
 import { Forms, figure, animate, handModel } from './models.js'
 import { architecture, skyDome } from './env.js'
 import { items } from '../data/items.js'
-import { AdaptiveResolution, renderRatio, distanceSquared, nearestLamps } from './performance.js'
+import { AdaptiveResolution, renderRatio, distanceSquared, nearestLamps, chunkInRange, actorExpired } from './performance.js'
 import { sceneProfile } from './visual-style.js'
 import { omenOpacity } from './omens.js'
 import { abyssTier } from './abyss.js'
@@ -223,6 +223,7 @@ export class Renderer {
       return a
     })
     this.env = architecture(f, sc, w)
+    this.chunks=sc.children.filter(node=>node.isInstancedMesh)
     this.objects = w.objects.map((o) => prop(f, sc, o, w))
     this.omenRoot = f.group(sc)
     this.omenRoot.visible=false
@@ -340,14 +341,7 @@ export class Renderer {
       [0.03, 0.053, 0.046, 0.034, 0.033, 0.061, 0.043, 0.046, 0.042, 0.041, 0.029, 0.051][w.id] +
       p.corruption * 0.000068
     env.bridge.visible = g.r.bridge
-    for (let chunk of sc.children)
-      if (chunk.isInstancedMesh) {
-        let pos = chunk.boundingSphere.center
-        chunk.visible =
-          dist(p, pos) <
-          (chunk.userData.detail ? (cfg.quality === 4 ? 14 : 34) : cfg.quality === 4 ? 37 : 68) +
-            chunk.boundingSphere.radius
-      }
+    for (const chunk of this.chunks)chunk.visible=chunkInRange(chunk,p,cfg.quality)
     for (let a of env.flames) {
       a.p.visible = distanceSquared(a.p.position, p) < (low ? 23 : 32) ** 2
       if (!a.p.visible) continue
@@ -374,10 +368,11 @@ export class Renderer {
     })
     for (let o of w.objects) {
       let m = this.objects[o.id]
-      m.visible = !g.spent(o) && dist(p, o) < 41
+      const d2=distanceSquared(p,o)
+      m.visible = !g.spent(o) && d2 < 41**2
       if (!m.visible) continue
       if (o.kind === 'cache') {
-        m.visible = g.echo > 0 || dist(p, o) < (o.val === 4 ? 3.1 : 7) + p.attrs[6] * 1.25 + abyss.cache
+        m.visible = g.echo > 0 || d2 < ((o.val === 4 ? 3.1 : 7) + p.attrs[6] * 1.25 + abyss.cache)**2
         m.rotation.y = t
         m.position.y = o.y + 0.11 * Math.sin(t * 2)
       }
@@ -397,6 +392,10 @@ export class Renderer {
     }
     for (let e of g.mobs) {
       let m = this.actors.get(e)
+      if(actorExpired(e)){
+        if(m){sc.remove(m.root);this.actors.delete(e)}
+        continue
+      }
       if (distanceSquared(e,p) > (cfg.quality === 4 ? 17 : 27) ** 2) {
         if (m) m.root.visible = false
         continue
