@@ -1,4 +1,5 @@
 import { valid } from './rpg.js'
+const MAX_SAVE_LENGTH = 800000
 export const key = (i) => 'hollow404.v2.' + i
 function hash(s) {
   let h = 2166136261
@@ -8,11 +9,14 @@ function hash(s) {
 export function encode(s) {
   if (!valid(s)) throw Error('state')
   let data = JSON.stringify(s)
-  return JSON.stringify({ version: 2, date: Date.now(), data, checksum: hash(data) })
+  const raw = JSON.stringify({ version: 2, date: Date.now(), data, checksum: hash(data) })
+  if (raw.length > MAX_SAVE_LENGTH) throw Error('size')
+  return raw
 }
 export function decode(raw) {
-  if (!raw || raw.length > 800000) throw Error('size')
+  if (typeof raw !== 'string' || !raw || raw.length > MAX_SAVE_LENGTH) throw Error('size')
   const f = JSON.parse(raw)
+  if (!f || typeof f !== 'object' || Array.isArray(f)) throw Error('version')
   if (f.version === 1 && f.state) {
     f.state.seen ??= []
     f.data = JSON.stringify(f.state)
