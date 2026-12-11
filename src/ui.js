@@ -1085,7 +1085,7 @@ function updateHUD(now) {
       (near.kind === 'rune' ? ' ' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][near.val] : near.kind==='rite' ? ' · '+tr(rites[w.id][0])+' · '+riteStatus(g) : '')
     : ''
   $('msg').textContent = now < resumeAt ? toast : now < until ? note : g.r.rite===1&&nearRite(g) ? tr('Rito|Rite')+' '+riteStatus(g)+riteCompass(g,cfg.en) : ''
-  $('reticle').textContent = g.hit ? '✧' : g.charge ? '◆' : g.block ? '◉' : '◇'
+  $('reticle').textContent = g.hit ? '✧' : g.riposte > 0 ? '✦' : g.charge >= 1 ? '◆' : g.charge ? '◈' : g.block ? '◉' : g.attack&&!g.attack.hit ? '◌' : '◇'
   $('quick').innerHTML =
     '<kbd>' +
     (pad ? 'LT' : touch ? tr('Magia|Spell') : 'F') +

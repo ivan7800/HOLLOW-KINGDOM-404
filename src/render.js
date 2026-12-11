@@ -7,6 +7,7 @@ import { architecture, skyDome } from './env.js'
 import { items } from '../data/items.js'
 import { AdaptiveResolution, renderRatio, distanceSquared, nearestLamps } from './performance.js'
 import { sceneProfile } from './visual-style.js'
+import { attackMotion } from './steel.js'
 function prop(f, scene, o, w) {
   let k = o.kind,
     p = f.group(scene, o.x, o.y, o.z),
@@ -387,7 +388,7 @@ export class Renderer {
         m.rotation.y = t * 6
       }
     }
-    let style = items[p.gear[0]].style
+    let style = items[g.attack?.weapon || p.gear[0]].style
     if (style !== this.style) {
       this.handRoot.clear()
       this.hand = handModel(f, this.handRoot, style)
@@ -395,8 +396,8 @@ export class Renderer {
     }
     let { weapon, shield } = this.hand,
       hit = g.attack,
-      frac = hit ? 1 - hit.left / hit.t : 0,
-      sw = Math.sin(frac * Math.PI),
+      pose = attackMotion(hit,style),
+      sw = pose.swing,
       heavy = hit?.mode === 'heavy',
       wide = clamp(cam.aspect / 1.6, 0.52, 1.4)
     weapon.position.set(
@@ -405,9 +406,9 @@ export class Renderer {
       -0.68 - sw * 0.15,
     )
     weapon.rotation.set(
-      -0.81 - sw * 0.83 + g.charge * 0.55,
+      -0.81 - sw * 0.63 + pose.wind * .68 + g.charge * 0.55,
       -0.18,
-      style === 2 ? -0.21 : -0.22 + sw * (heavy ? 1.43 : 1.23) - g.charge * 0.43,
+      style === 2 ? -0.21 + pose.wind*.12 : -0.22 + sw * (heavy ? 1.12 : .92) - pose.wind*.45 - g.charge * 0.43,
       'ZXY',
     )
     shield.position.set(
