@@ -3,6 +3,7 @@ import { TAU } from './math.js'
 import { flameGeometry, bladeGeometry, axeGeometry } from './art-geometry.js'
 import { rigProfile, attackPose } from './visual-style.js'
 import { creatureProfile, signaturePose } from './creature-style.js'
+import { creatureMeshNames,creatureGeometry,jointPose } from './creature-geometry.js'
 export class Forms {
   constructor(materials) {
     this.mat = materials
@@ -21,6 +22,7 @@ export class Forms {
       blade: bladeGeometry(),
       axe: axeGeometry(),
       shield: new T.CylinderGeometry(.5,.5,1,24),
+      ...Object.fromEntries(creatureMeshNames.map(n=>[n,creatureGeometry(n)])),
     }
   }
   group(parent, x = 0, y = 0, z = 0) {
@@ -163,8 +165,10 @@ export function figure(f, p, shape = 0, boss = false, statue = false, npc = fals
     fly = shape === 4 || shape === 7,
     hood = npc || shape === 2 || shape === 6
   let make = (parent, kind, key, ...rest) => f.part(parent, kind, key, ...rest)
+  const remastered=!statue&&!npc
+  const sculpt=(name,old)=>remastered?'creature-'+name:old
   let chest = f.group(body, 0, animal ? 0.73 : 1.22, 0)
-  make(chest, 'bowl', skin, 0, 0, 0, animal ? 0.68 : 0.63, 0.67, animal ? 1.1 : 0.37)
+  make(chest, sculpt('torso','bowl'), skin, 0, 0, 0, animal ? 0.68 : 0.63, 0.67, animal ? 1.1 : 0.37)
   make(chest, 'post', trim, 0, -0.24, 0, 0.42, 0.08, 0.38)
   if (!animal) {
     make(chest, 'cone', skin, 0, -0.59, 0, hood || boss ? 0.92 : 0.52, 1.01, 0.57)
@@ -175,14 +179,14 @@ export function figure(f, p, shape = 0, boss = false, statue = false, npc = fals
       make(chest, 'box', statue ? 'stone' : 'flag', 0, -0.31, -0.23, 0.74, 1.22, 0.09, 0, 0, 0.19)
   }
   let head = f.group(chest, 0, animal ? 0.13 : 0.54, animal ? 0.57 : 0.06)
-  if (hood) make(head, 'cone', skin, 0, 0.07, -0.08, 0.68, 0.68, 0.66, 0, 0, -0.19)
-  make(head, 'rock', hood ? 'black' : hard, 0, 0, 0.03, 0.38, 0.51, 0.42)
+  if (hood) make(head, sculpt('cowl','cone'), skin, 0, 0.07, -0.08, 0.68, 0.68, 0.66, 0, 0, -0.19)
+  make(head, sculpt('skull','rock'), hood ? 'black' : hard, 0, 0, 0.03, 0.38, 0.51, 0.42)
   make(head, 'box', skin, 0, -0.03, 0.203, 0.36, 0.105, 0.08)
   make(head, 'cone', hard, 0, -0.17, 0.155, animal ? 0.25 : 0.12, 0.31, 0.15, Math.PI)
   if (animal) make(head, 'box', hard, 0, -0.14, 0.25, 0.27, 0.16, 0.37)
   const legs = [],
     arms = [],
-    wings = []
+    wings = [], knees=[], elbows=[]
   for (let sign of [-1, 1]) {
     make(head, 'gem', eye, sign * 0.084, -0.015, 0.25, 0.092, 0.052, 0.05)
     if (animal || boss || shape === 3 || shape === 6) {
@@ -202,15 +206,19 @@ export function figure(f, p, shape = 0, boss = false, statue = false, npc = fals
     }
     let leg = f.group(chest, 0.15 * sign, -0.26, animal ? -0.29 : 0)
     legs.push(leg)
-    make(leg, 'post', skin, 0, -0.22, 0, 0.177, 0.46, 0.185, 0, 0, -0.14)
-    make(leg, 'bowl', hard, 0, -0.65, 0.026, 0.135, 0.46, 0.16, 0, 0, 0.12)
-    make(leg, 'box', skin, 0, -0.868, 0.08, 0.17, 0.12, 0.31)
+    make(leg, sculpt('limb','post'), skin, 0, -0.22, 0, 0.177, 0.46, 0.185, 0, 0, -0.14)
+    const knee=remastered?f.group(leg,0,-.43,0):leg,ky=remastered?.43:0
+    if(remastered)knees.push(knee)
+    make(knee, sculpt('plate','bowl'), hard, 0, -0.65+ky, 0.026, 0.135, 0.46, 0.16, 0, 0, 0.12)
+    make(knee, 'box', skin, 0, -0.868+ky, 0.08, 0.17, 0.12, 0.31)
     let arm = f.group(chest, (animal ? 0.25 : 0.363) * sign, 0.185, animal ? 0.36 : 0)
     arms.push(arm)
-    make(arm, 'rock', hard, 0, 0, 0, 0.31, 0.34, 0.37)
-    make(arm, 'post', skin, 0, -0.236, 0, 0.15, 0.44, 0.16, sign * 0.12)
-    make(arm, 'bowl', hard, sign * 0.04, -0.593, 0.089, 0.165, 0.418, 0.18, 0, 0, -0.43)
-    make(arm, 'rock', trim, sign * 0.04, -0.82, 0.18, 0.16, 0.22, 0.2)
+    make(arm, sculpt('plate','rock'), hard, 0, 0, 0, 0.31, 0.34, 0.37)
+    make(arm, sculpt('limb','post'), skin, 0, -0.236, 0, 0.15, 0.44, 0.16, sign * 0.12)
+    const elbow=remastered?f.group(arm,0,-.43,0):arm,ey=remastered?.43:0
+    if(remastered)elbows.push(elbow)
+    make(elbow, sculpt('plate','bowl'), hard, sign * 0.04, -0.593+ey, 0.089, 0.165, 0.418, 0.18, 0, 0, -0.43)
+    make(elbow, 'rock', trim, sign * 0.04, -0.82+ey, 0.18, 0.16, 0.22, 0.2)
     if (fly || shape === 5 || (boss && variant % 3 === 2)) {
       let wing = f.group(chest, 0.23 * sign, 0.24, -0.155)
       wings.push(wing)
@@ -230,11 +238,11 @@ export function figure(f, p, shape = 0, boss = false, statue = false, npc = fals
     }
     if (!animal && !fly && !npc && sign === 1) {
       make(
-        arm,
+        elbow,
         'post',
         trim,
         0.04,
-        -0.77,
+        -0.77+ey,
         0.29,
         0.066,
         boss || shape === 3 ? 1.75 : 0.93,
@@ -243,10 +251,10 @@ export function figure(f, p, shape = 0, boss = false, statue = false, npc = fals
         0,
         0.42,
       )
-      make(arm, 'gem', hard, 0.04, -0.23, 0.53, 0.21, 0.91, 0.11, 0, 0, 0.42)
+      make(elbow, 'gem', hard, 0.04, -0.23+ey, 0.53, 0.21, 0.91, 0.11, 0, 0, 0.42)
     } else if (shape === 3 && sign === -1) {
-      make(arm, 'post', hard, 0, -0.58, 0.33, 0.72, 0.1, 0.92, 0, 0, 1.57)
-      make(arm, 'ring', trim, 0, -0.58, 0.391, 0.53, 0.66, 0.5)
+      make(elbow, 'post', hard, 0, -0.58+ey, 0.33, 0.72, 0.1, 0.92, 0, 0, 1.57)
+      make(elbow, 'ring', trim, 0, -0.58+ey, 0.391, 0.53, 0.66, 0.5)
     }
   }
   if (boss || statue || npc) {
@@ -295,7 +303,7 @@ export function figure(f, p, shape = 0, boss = false, statue = false, npc = fals
   if (animal) {
     legs.forEach((m) => (m.scale.y = 0.55))
   }
-  return { root, body, chest, head, arms, legs, wings, animal, fly, rig, identity, signature }
+  return { root, body, chest, head, arms, legs, wings, knees, elbows, animal, fly, rig, identity, signature }
 }
 export function animate(m, e, t) {
   const moving = ['patrol','pursue','search'].includes(e.state)
@@ -313,6 +321,9 @@ export function animate(m, e, t) {
     a.rotation.x=wind?-(cast?1.38:rig.wind)*prep:recover?-(cast?.56:.94)*settle:Math.sin(phase)*sign*(moving?rig.stride:.035)
     a.rotation.z=sign*(wind?-(cast?.94:lunge?.28:.61)*prep:-rig.rest)
     m.legs[i].rotation.x=moving?-bob*sign*rig.stride:wind&&lunge?.24*prep:0
+    const joints=jointPose({moving,phase,sign,wind,recover,prep,settle,cast,lunge,animal:m.animal,fly:m.fly,dying})
+    if(m.knees?.[i])m.knees[i].rotation.x=joints.knee
+    if(m.elbows?.[i])m.elbows[i].rotation.x=-joints.elbow
     if(m.wings[i])m.wings[i].rotation.y=sign*Math.sin(t*(e.shape===4?9:5.5))*(wind?.85:.59)
   })
   m.head.rotation.z=Math.sin(phase*.36)*.1
