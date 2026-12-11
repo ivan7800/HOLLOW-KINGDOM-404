@@ -75,3 +75,15 @@ test('quota failure during primary write preserves readable campaign and other s
  assert.deepEqual(load(0,storage).s,s)
  assert.equal(db.get(key(0)+'.bak'),primary)
 })
+
+test('untrusted save metadata cannot contain prototype-sensitive keys or excessive depth',()=>{
+ const s=initial(),nested={...s,extra:JSON.parse('{"__proto__":{"polluted":true}}')}
+ assert.throws(()=>encode(nested),/reserved key/)
+ assert.throws(()=>decode(JSON.stringify({version:1,state:nested})),/reserved key/)
+ let extra={}
+ for(let i=0;i<34;i++)extra={next:extra}
+ assert.throws(()=>encode({...s,extra}),/depth/)
+ assert.throws(()=>decode(JSON.stringify({version:1,state:{...s,extra}})),/depth/)
+ assert.equal({}.polluted,undefined)
+ assert.deepEqual(decode(encode({...s,extra:{note:'future metadata'}})).extra,{note:'future metadata'})
+})

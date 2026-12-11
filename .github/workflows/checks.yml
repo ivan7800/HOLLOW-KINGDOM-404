@@ -19,10 +19,25 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Dependency advisory gate
+        run: mkdir -p qa && npm audit --audit-level=high --json > qa/npm-audit.json
       - run: npm run verify
       - run: node node_modules/playwright-core/cli.js install --with-deps chromium
       - run: npm run qa
       - run: npm run test:portable
+      - run: npm run build
+      - run: npm run portable
+      - run: node tools/release-check.mjs
+      - name: Retain verified candidate distribution
+        uses: actions/upload-artifact@v4
+        with:
+          name: hollow-kingdom-release-candidate
+          path: |
+            dist/
+            release/HOLLOW-KINGDOM-404-v0.9.0.html
+            qa/release-manifest.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Retain fresh visual QA evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -48,5 +63,6 @@ jobs:
             qa/screens/region-*.jpg
             qa/browser.json
             qa/portable.json
+            qa/npm-audit.json
           retention-days: 30
           if-no-files-found: warn
