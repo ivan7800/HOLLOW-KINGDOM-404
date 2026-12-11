@@ -607,3 +607,24 @@ main:has(.panel) .panel {
 /* Tutorial shares the navigation panel, avoiding an extra touch overlay. */
 #goal small{display:inline-block;color:#d3b47c;font-size:.82em;letter-spacing:.08em;text-transform:uppercase;margin-bottom:.3em}
 #goal strong{color:#f4e7d1;font-weight:600}
+
+/* Original catalogue miniatures. */
+.hk-item-art{width:3.1em;height:3.1em;flex:none;display:block;color:var(--item-ink,#c5aa7d);filter:drop-shadow(0 2px 3px #0009)}
+.hk-item-art .art-frame{fill:#10171b;stroke:#8c7855;stroke-width:1}
+.hk-item-art .art-corner,.hk-item-art .art-mark{fill:none;stroke:#bda77b;stroke-width:.7;opacity:.7}
+.hk-item-art .art-halo{fill:#243136;stroke:currentColor;stroke-width:.6;opacity:.38}
+.hk-item-art .art-object{fill:currentColor;stroke:#0a1013;stroke-width:1.15;stroke-linecap:round;stroke-linejoin:round}
+.hk-item-art .fine{fill:none;stroke:currentColor;stroke-width:1.9;paint-order:stroke}
+.hk-item-art .art-object>path:not(.fine),.hk-item-art .art-object>circle:not(.fine){fill-opacity:.82}
+.hk-item-art.grade-1 .art-frame{stroke:#86aaae}
+.hk-item-art.grade-2 .art-frame{stroke:#b095d0}
+.hk-item-art.grade-3 .art-frame{stroke:#ddba78;stroke-width:1.8}
+.panel .hk-item-row{min-height:4.15em;padding:.35em .55em;gap:.55em;background:linear-gradient(115deg,#27323757,#11191c19);border:1px solid #aa956733;margin:.12em 0;align-items:center}
+.panel .hk-item-row.active,.panel .hk-item-row:focus-visible,.panel .hk-item-row:hover{background:linear-gradient(110deg,#5b4b347a,#25383e4f);border-color:#d4b77a;box-shadow:inset 2px 0 #e5c28b}
+.panel .hk-item-row b{min-width:0;overflow-wrap:anywhere}
+.panel .hk-item-row span{font:.72em/1.35 Inter,sans-serif;max-width:31%;text-align:right}
+.hk-item-detail,.hk-item-compare{display:flex;align-items:center;gap:1em;padding:.6em 0;border-bottom:1px solid var(--rule)}
+.hk-item-detail .hk-item-art{width:6.4em;height:6.4em}
+.hk-item-detail>div{min-width:0}
+.hk-item-compare .hk-item-art{width:2.8em;height:2.8em}
+@media(max-width:600px){.hk-item-detail{align-items:flex-start;gap:.6em}.hk-item-detail .hk-item-art{width:4.5em;height:4.5em}.panel .hk-item-row span{max-width:34%}}
