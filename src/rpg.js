@@ -1,6 +1,7 @@
 import { items } from '../data/items.js'
 import { regions } from '../data/regions.js'
 import { clamp } from './math.js'
+import { validChronicle } from './chronicle.js'
 import { weaponMastery,spellMastery } from './mastery.js'
 export function initial() {
   return {
@@ -149,6 +150,7 @@ export function valid(s) {
       !num(s.corruption, 0, 100)
     )
       return false
+    if(Object.hasOwn(s,'chronicle')&&!validChronicle(s.chronicle,s.time))return false
     if(Object.hasOwn(s,'ngCycle')&&(!int(s.ngCycle,2)||typeof s.cycleComplete!=='boolean'))return false
     if(Object.hasOwn(s,'cycleComplete')&&(!Object.hasOwn(s,'ngCycle')||typeof s.cycleComplete!=='boolean'))return false
     if(s.cycleComplete&&(!s.zones?.[11]?.boss||!s.ends?.length))return false
