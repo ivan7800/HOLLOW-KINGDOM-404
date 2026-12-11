@@ -1,4 +1,5 @@
 import { district } from './landmarks.js'
+import { annexLandmark } from './annex-art.js'
 import * as T from 'three'
 import { random, TAU } from './math.js'
 import { U, cell, height } from './physics.js'
@@ -280,6 +281,7 @@ export function architecture(f, scene, w) {
   }
   for (let o of w.solid) if (o.type === 'pillar') post(o.x, height(o.z), o.z, 4.8)
   district(f, root, w)
+  annexLandmark(f,root,w)
   f.bake(root, scene)
   scene.add(bridge)
   return { flames, bridge, lamps }
