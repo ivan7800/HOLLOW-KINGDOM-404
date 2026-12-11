@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { world } from '../src/world.js'
 import { record } from '../src/rpg.js'
-import { mapTiles,explorationPolicy,explorationProgress,mapGoal } from '../src/exploration.js'
+import { mapTiles,explorationPolicy,explorationProgress,mapGoal,mapView } from '../src/exploration.js'
 import { cell,U } from '../src/physics.js'
 test('three distinct exploration policies, secrets not revealed by guidance or echo',()=>{
  assert.deepEqual(explorationPolicy(0),{goal:false,route:false,reveal:false})
@@ -32,4 +32,18 @@ test('balanced markers cannot reveal unvisited targets or gate approach',()=>{
  assert.equal(mapGoal(g,goal,1,visible),goal)
  visible.add('0,-17')
  assert.deepEqual(mapGoal(g,gate,2,visible),{x:0,z:-17*U})
+})
+
+test('map fits early discovery at readable scale and keeps full maps in frame',()=>{
+ const w=world(0),start={x:w.S[0]*U,z:w.S[1]*U}
+ const tiny=mapView([start],start)
+ assert.equal(tiny.scale,100)
+ const all=[...w.tiles.values()],fit=mapView(all,start)
+ for(const t of all){
+  assert.ok(Math.abs((t.x/U-fit.cx)*fit.scale)<600)
+  assert.ok(Math.abs((t.z/U-fit.cz)*fit.scale)<320)
+ }
+ const zoom=mapView(all,start,2.5)
+ assert.equal(zoom.scale,fit.scale*2.5)
+ assert.equal(zoom.cx,start.x/U);assert.equal(zoom.cz,start.z/U)
 })
