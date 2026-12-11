@@ -21,3 +21,13 @@ export function mapGoal(g,goal,mode,visible){
  if(!visible.has(cell(dest.x,dest.z)))return null
  return dest
 }
+
+// Fit the discovered area without shrinking the opening one/two tiles to a speck.
+export function mapView(visible,s,zoom=1){
+ const xs=[s.x,...visible.map(o=>o.x)].map(v=>v/U)
+ const zs=[s.z,...visible.map(o=>o.z)].map(v=>v/U)
+ const minX=Math.min(...xs)-2,maxX=Math.max(...xs)+2,minZ=Math.min(...zs)-2,maxZ=Math.max(...zs)+2
+ const factor=Math.max(1,Math.min(2.5,Number.isFinite(zoom)?zoom:1))
+ const scale=Math.min(100,1120/(maxX-minX),570/(maxZ-minZ))*factor
+ return {scale,cx:factor===1?(minX+maxX)/2:s.x/U,cz:factor===1?(minZ+maxZ)/2:s.z/U}
+}
