@@ -8,6 +8,7 @@ import { items } from '../data/items.js'
 import { AdaptiveResolution, renderRatio, distanceSquared, nearestLamps } from './performance.js'
 import { sceneProfile } from './visual-style.js'
 import { omenOpacity } from './omens.js'
+import { attackMotion,impactVertices } from './steel.js'
 function prop(f, scene, o, w) {
   let k = o.kind,
     p = f.group(scene, o.x, o.y, o.z),
@@ -235,6 +236,14 @@ export class Renderer {
     this.omenRoot.add(this.omenEye)
     this.omenEye.position.y=1.6
     this.omenEye.scale.set(.75,.38,.2)
+    const impactGeo=new T.BufferGeometry()
+    impactGeo.setAttribute('position',new T.BufferAttribute(new Float32Array(144),3).setUsage(T.DynamicDrawUsage))
+    impactGeo.setAttribute('color',new T.BufferAttribute(new Float32Array(144),3).setUsage(T.DynamicDrawUsage))
+    impactGeo.setDrawRange(0,0)
+    this.impactCloud=new T.Points(impactGeo,new T.PointsMaterial({size:.075,vertexColors:true,transparent:true,opacity:.85,depthWrite:false,blending:T.AdditiveBlending}))
+    this.impactCloud.frustumCulled=false
+    this.impactCloud.visible=false
+    sc.add(this.impactCloud)
     this.actors = new Map()
     this.balls = []
     this.hands = new T.Scene()
@@ -404,6 +413,14 @@ export class Renderer {
         m.rotation.y = t * 6
       }
     }
+    const cloud=this.impactCloud,ig=cloud.geometry
+    cloud.visible=!!g.impacts?.length
+    if(cloud.visible){
+      const n=impactVertices(g.impacts,ig.attributes.position.array,ig.attributes.color.array,height,cfg.quality===4?4:8)
+      ig.setDrawRange(0,n)
+      ig.attributes.position.needsUpdate=true
+      ig.attributes.color.needsUpdate=true
+    }
     const omen=g.omen?.active
     this.omenRoot.visible=!!omen&&omen.kind!=='echo'&&omen.kind!=='bell'
     if(this.omenRoot.visible){
@@ -419,7 +436,7 @@ export class Renderer {
         ghost.rotation.y=omen.kind==='mirror'?Math.PI:0
       }
     }
-    let style = items[p.gear[0]].style
+    let style = items[g.attack?.weapon || p.gear[0]].style
     if (style !== this.style) {
       this.handRoot.clear()
       this.hand = handModel(f, this.handRoot, style)
@@ -427,8 +444,8 @@ export class Renderer {
     }
     let { weapon, shield } = this.hand,
       hit = g.attack,
-      frac = hit ? 1 - hit.left / hit.t : 0,
-      sw = Math.sin(frac * Math.PI),
+      pose = attackMotion(hit,style),
+      sw = pose.swing,
       heavy = hit?.mode === 'heavy',
       wide = clamp(cam.aspect / 1.6, 0.52, 1.4)
     weapon.position.set(
@@ -437,9 +454,9 @@ export class Renderer {
       -0.68 - sw * 0.15,
     )
     weapon.rotation.set(
-      -0.81 - sw * 0.83 + g.charge * 0.55,
+      -0.81 - sw * 0.63 + pose.wind * .68 + g.charge * 0.55,
       -0.18,
-      style === 2 ? -0.21 : -0.22 + sw * (heavy ? 1.43 : 1.23) - g.charge * 0.43,
+      style === 2 ? -0.21 + pose.wind*.12 : -0.22 + sw * (heavy ? 1.12 : .92) - pose.wind*.45 - g.charge * 0.43,
       'ZXY',
     )
     shield.position.set(

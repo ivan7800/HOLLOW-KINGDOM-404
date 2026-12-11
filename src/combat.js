@@ -1,4 +1,5 @@
 import { items } from '../data/items.js'
+import { contactPoint,addImpact,poiseHit } from './steel.js'
 import { dist, front, bearing, clamp, wrap } from './math.js'
 import { walk, free, sight, height } from './physics.js'
 import { stats, xp, grant } from './rpg.js'
@@ -33,9 +34,13 @@ export function spawn(q, id, zone) {
     poison: 0,
     chill: 0,
     dying: 0,
+    poise: 0,
+    poiseDelay: 0,
   }
 }
 export function strike(g, mode, charge = 0) {
+  if (!['light','heavy','magic'].includes(mode)) return
+  charge=Number.isFinite(charge)?clamp(charge,0,1.25):0
   const p = g.s,
     a = stats(p),
     b = a.blade,
@@ -51,15 +56,15 @@ export function strike(g, mode, charge = 0) {
   else p.sta -= cost
   let t = ((magic ? 0.75 : b.speed) * (heavy ? 1.42 : 1)) / Math.min(1.4, 1 + a.dex * 0.016)
   g.cool = t
-  g.attack = { t, left: t, mode, charge, hit: false }
+  g.attack = { t, left: t, mode, charge, hit: false, hitAt:contactPoint(b.style,mode), weapon:b.id, spell:m.id }
   g.noise = 1
   g.sound(magic ? 'magic' : 'swing')
 }
 function impact(g, hit) {
   let p = g.s,
     a = stats(p),
-    b = a.blade,
-    m = a.spell,
+    b = items[hit.weapon] || a.blade,
+    m = items[hit.spell] || a.spell,
     magic = hit.mode === 'magic',
     heavy = hit.mode === 'heavy',
     ranged = magic || b.style === 2
@@ -119,7 +124,12 @@ export function hurt(g, e, n, el, hard = false) {
   e.hp -= Math.max(1, Math.round(n))
   e.hit = 0.18
   g.hit = 0.17
-  g.sound('metal', e)
+  g.sound(e.shape===3||e.stance==='guard'?'metal':hard?'heavyImpact':'fleshImpact', e)
+  addImpact(g,e,e.shape===3||e.stance==='guard',hard)
+  if(poiseHit(e,hard,n)){
+    g.sound('poiseBreak',e)
+    g.msg('¡Defensa enemiga rota!|Enemy guard broken!')
+  }
   if (e.hp <= 0) {
     e.hp = 0
     e.dying = 1.25
@@ -156,7 +166,11 @@ export function damage(g, n, origin, el = 0) {
       p.sta -= 10
       n *= 1 - a.guard.block
       g.sound('metal')
-    } else g.stagger = 0.5
+    } else {
+      g.stagger = 0.5
+      g.sound('guardBreak')
+      g.msg('¡Guardia rota!|Guard broken!')
+    }
   }
   if (g.ward > 0) n *= 0.46
   if (el === items[p.gear[2]].res) n *= 0.8
@@ -193,7 +207,7 @@ export function fighting(g, dt) {
   let h = g.attack
   if (h) {
     h.left -= dt
-    if (!h.hit && h.left < h.t * 0.58) {
+    if (!h.hit && h.left <= h.t * (1-(h.hitAt??.42))) {
       h.hit = true
       impact(g, h)
     }

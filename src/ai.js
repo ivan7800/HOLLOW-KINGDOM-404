@@ -1,6 +1,7 @@
 import { dist, front, bearing, clamp } from './math.js'
 import { waypoint, walk, path, sight } from './physics.js'
 import { hurt, damage, shot } from './combat.js'
+import { recoverPoise } from './steel.js'
 export function think(g, e, dt) {
   const p = g.s,
     home = e.home,
@@ -11,6 +12,7 @@ export function think(g, e, dt) {
     e.dying = Math.max(0, e.dying - dt)
     return
   }
+  recoverPoise(e,dt)
   e.age += dt
   e.hit -= dt
   e.chill -= dt

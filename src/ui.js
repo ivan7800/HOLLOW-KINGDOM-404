@@ -142,6 +142,7 @@ function event(k, v) {
   }
   if (k === 'sound') {
     sound.play(v.name, v.p, g.s)
+    controls?.rumble(v.name)
     if (cfg.sub && v.name === 'warn') {
       toast = tr('Ataque inminente|Incoming attack')
       resumeAt = performance.now() + 810
@@ -475,6 +476,7 @@ function settings(at = 0) {
     ['leftHand', 'Modo zurdo|Left-handed layout'],
     ['padDead', 'Zona muerta mando|Controller deadzone', 5, 35, 1],
     ['padSens', 'Sensibilidad mando|Controller sensitivity', 10, 100, 5],
+    ['haptics','Vibración mando|Controller vibration'],
     ['adaptive', 'Resolución adaptativa|Adaptive resolution'],
     ['targetFps', 'Objetivo FPS|Target FPS', 30, 60, 10],
   ]
@@ -1086,7 +1088,7 @@ function updateHUD(now) {
       (near.kind === 'rune' ? ' ' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][near.val] : near.kind==='rite' ? ' · '+tr(rites[w.id][0])+' · '+riteStatus(g) : '')
     : ''
   $('msg').textContent = now < resumeAt ? toast : now < until ? note : g.r.rite===1&&nearRite(g) ? tr('Rito|Rite')+' '+riteStatus(g)+riteCompass(g,cfg.en) : ''
-  $('reticle').textContent = g.hit ? '✧' : g.charge ? '◆' : g.block ? '◉' : '◇'
+  $('reticle').textContent = g.hit ? '✧' : g.riposte > 0 ? '✦' : g.charge >= 1 ? '◆' : g.charge ? '◈' : g.block ? '◉' : g.attack&&!g.attack.hit ? '◌' : '◇'
   $('quick').innerHTML =
     '<kbd>' +
     (pad ? 'LT' : touch ? tr('Magia|Spell') : 'F') +
