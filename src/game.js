@@ -1,4 +1,5 @@
 import { quest } from './quests.js'
+import { tutorialInit,tutorialTick,tutorialMark } from './tutorial.js'
 import { omenState,tickOmen } from './omens.js'
 import { recoveryRates,forbiddenPowers,forbiddenCost,forbiddenStatus,forbiddenReasons } from './abyss.js'
 import { tickImpacts } from './steel.js'
@@ -64,6 +65,7 @@ export class Game {
     this.block = false
     this.danger = false
     this.weather = 0
+    tutorialInit(this)
     this.riteState = riteState()
     this.omen = omenState(id)
     this.abyssCooldown=0
@@ -216,15 +218,18 @@ export class Game {
         s.bag.i0 = Math.max(s.bag.i0, 3)
         this.poison = 0
         this.checkpoint()
+        tutorialMark(this,8)
         this.event('rest')
         return
       case 'npc':
+        if(v===0)tutorialMark(this,4)
         this.event('npc', v)
         return
       case 'hint':
         this.event('read', w.clue)
         return
       case 'tablet':
+        tutorialMark(this,16)
         if (w.hazard === 'ink') s.mana = stats(s).mp
         if (!r.read.includes(v)) {
           r.read.push(v)
@@ -548,6 +553,7 @@ export class Game {
         this.trapDelay = 2
         damage(this, 14, null, 4)
       }
+    tutorialTick(this)
     tickOmen(this,dt)
     if (p.life <= 0) this.event('dead')
   }

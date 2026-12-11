@@ -603,3 +603,7 @@ main:has(.panel) .panel {
   .hk-touch-playing #hud #goal { max-width:42vw; font-size:.8em; }
   .hk-touch-playing #hud #vitals { font-size:.75em; }
 }
+
+/* Tutorial shares the navigation panel, avoiding an extra touch overlay. */
+#goal small{display:inline-block;color:#d3b47c;font-size:.82em;letter-spacing:.08em;text-transform:uppercase;margin-bottom:.3em}
+#goal strong{color:#f4e7d1;font-weight:600}

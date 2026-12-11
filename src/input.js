@@ -11,6 +11,7 @@ export const defaults = {
   fx: 65,
   music: 42,
   guide: 1,
+  tutorial: 1,
   sub: 1,
   large: 0,
   invert: 0,
