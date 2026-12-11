@@ -168,7 +168,7 @@ function event(k, v) {
       ],
       {
         label: tr('Vestigio|Vestige') + ' · ' + t.found + ' / ' + t.total,
-        text: '<p>' + passage(t, cfg.en) + '</p>',
+        text: '<p>' + passage(t, cfg.en) + '</p>'+fragmentText(t),
       },
     )
   }
@@ -672,6 +672,11 @@ function level() {
     },
   )
 }
+function fragmentText(t){
+  if(!t.fragments.length)return '<p>'+tr('Aún no has recuperado ningún fragmento.|You have not recovered a fragment yet.')+'</p>'
+  return '<p><strong>'+tr('Fragmentos recuperados|Recovered fragments')+'</strong></p>'+
+    t.fragments.map(f=>'<p><small>'+tr('Vestigio|Vestige')+' '+(f.slot+1)+' · </small>'+tr(f.text)+'</p>').join('')
+}
 function memories() {
   let entries = Object.keys(g.s.zones).map((k) => traces(g.s, +k)),
     total = entries.reduce((n, q) => n + q.found, 0)
@@ -681,7 +686,7 @@ function memories() {
     entries.map((t) => [
       tr(t.title),
       () => {
-        let txt = '<p>' + passage(t, cfg.en) + '</p>'
+        let txt = '<p>' + passage(t, cfg.en) + '</p>'+fragmentText(t)
         if (t.clue && cfg.guide) txt += '<small>' + tr(t.clue) + '</small>'
         panel('memory', tr(t.title), [], { label: tr(regions[t.id][0]), text: txt, back: memories })
       },
@@ -693,7 +698,7 @@ function memories() {
       text:
         '<small>' +
         tr(
-          'Reúne vestigios en cada región para restaurar los relatos. La guía ofrece una pista por descubrir.|Find vestiges in each region to restore stories. Guidance reveals a hint for the next one.',
+          'Reúne vestigios en cada región para restaurar los relatos y descubrir sus fragmentos individuales. La guía ofrece una pista por descubrir.|Find vestiges in each region to restore stories and discover individual fragments. Guidance reveals a hint for the next one.',
         ) +
         '</small>',
     },
