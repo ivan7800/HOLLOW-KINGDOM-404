@@ -21,3 +21,8 @@ Base: 10d7f5dc5572181090c4242a2809ccc9b4bc5ad3 (v0.9.0). Rama activa: abyssal/se
 - PR #9 fusionado b063a9f tras CI 48766519910 (72/72; campaña, poderes prohibidos en navegador, portátil). Bestiary publicado. Voices of the Dead I: 12 motivos regionales originales, combate/jefe, ambientación, señales, audio posicional y límites de voces. CI y escucha humana pendientes.
 
 - PR #10 fusionado 03e0e96 tras 75/75 y Web Audio real, navegador/portátil (48770196568). PR #11 75/75, tutorial por teclado y navegador/portátil (48770805548) en base anterior. Integración conserva ambos bloques de QA y los cambios de UI. CI conjunta y despliegue pendientes. No GOLD: dispositivos físicos y balance humano pendientes.
+
+## FINAL ASCENSION · RC01
+- Base c00b1a3: CI 48772373259 confirmada 78/78 y Pages 48772373165 success.
+- Rama final-ascension/rc01-foundation: protección de guardado sobredimensionado y dos regresiones; no cambia formato ni IDs. CI de candidato pendiente.
+- Auditoría inicial, hoja de ruta y aceptación en docs/FINAL-ASCENSION-*.md. Capturas actuales, medición física y revisión integral pendientes. No GOLD.

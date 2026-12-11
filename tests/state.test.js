@@ -37,3 +37,30 @@ test('inventory', () => {
   rest(s)
   assert.equal(s.life, 120)
 })
+
+test('oversized state cannot overwrite a readable slot or its backup', () => {
+  const s = initial()
+  const db = new Map()
+  const storage = { getItem: k => db.get(k), setItem: (k, v) => db.set(k, v) }
+  save(s, 1, storage)
+  s.coins++
+  save(s, 1, storage)
+  const primary = db.get(key(1))
+  const backup = db.get(key(1) + '.bak')
+  // The domain validator intentionally tolerates extra fields for compatibility.
+  const huge = { ...s, futureMetadata: 'x'.repeat(800000) }
+  assert(valid(huge))
+  assert.throws(() => encode(huge), /size/)
+  assert.throws(() => save(huge, 1, storage), /size/)
+  assert.equal(db.get(key(1)), primary)
+  assert.equal(db.get(key(1) + '.bak'), backup)
+  assert.deepEqual(load(1, storage).s, s)
+})
+test('save decoder rejects non-string and malformed envelopes', () => {
+  for (const raw of [null, {}, 42, '', 'x'.repeat(800001)]) {
+    assert.throws(() => decode(raw), /size/)
+  }
+  for (const raw of ['null', '[]', '42', '{}']) {
+    assert.throws(() => decode(raw), /version/)
+  }
+})
