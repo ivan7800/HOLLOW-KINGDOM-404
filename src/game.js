@@ -2,7 +2,7 @@ import { quest } from './quests.js'
 import { tutorialInit,tutorialTick,tutorialMark } from './tutorial.js'
 import { omenState,tickOmen } from './omens.js'
 import { recoveryRates,forbiddenPowers,forbiddenCost,forbiddenStatus,forbiddenReasons } from './abyss.js'
-import { tickImpacts } from './steel.js'
+import { tickImpacts, tickContact } from './steel.js'
 import { chamberNames } from './chambers.js'
 import { hazards } from './hazards.js'
 import { rites, riteState, riteReady, updateRite, riteUsed, riteLift } from './rites.js'
@@ -70,6 +70,7 @@ export class Game {
     this.omen = omenState(id)
     this.abyssCooldown=0
     this.impacts=[]
+    this.contactFx=null
     this.elapsed = 0
     this.walked = 0
     this.moving = false
@@ -531,6 +532,7 @@ export class Game {
     this.boss = null
     this.danger = false
     tickImpacts(this,dt)
+    tickContact(this,dt)
     fighting(this, dt)
     for (let e of this.mobs) {
       think(this, e, dt)
