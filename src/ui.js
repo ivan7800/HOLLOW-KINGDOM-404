@@ -13,6 +13,7 @@ import { bi, dist, front, bearing, wrap, clamp } from './math.js'
 import { waypoint, path, sight, cell, U } from './physics.js'
 import { Controls, config } from './input.js'
 import { rites, riteStatus, nearRite, riteCompass } from './rites.js'
+import { chamberNames } from './chambers.js'
 import { Sound } from './audio.js'
 import { Renderer } from './render.js'
 const $ = (id) => document.getElementById(id),
@@ -719,9 +720,9 @@ function ritualJournal() {
   const known=Object.keys(g.s.zones).map(Number).filter(n=>g.s.zones[n].rite>0)
   const done=known.filter(n=>g.s.zones[n].rite===2).length
   panel('rites',tr('Ritos regionales|Regional rites'),known.map(n=>[
-    tr(rites[n][0]),()=>read(rites[n][1],ritualJournal),
+    tr(rites[n][0])+(g.s.zones[n].rite===2?' · '+tr(chamberNames[n]):''),()=>read(rites[n][1],ritualJournal),
     g.s.zones[n].rite===2?'◆':n===g.w.id?riteStatus(g):'◇'
-  ]),{back:book,label:done+' / 12',text:'<p>'+tr('Descubre los monumentos. Sus ritos son opcionales y conceden monedas y experiencia. El progreso de acción se reinicia al abandonar la región; los logros permanentes se conservan.|Discover the monuments. Rites are optional and award coins and experience. Action progress resets when leaving the region; permanent accomplishments remain.')+'</p>'})
+  ]),{back:book,label:done+' / 12',text:'<p>'+tr('Descubre los monumentos. Sus ritos son opcionales y conceden monedas y experiencia; además abren una cámara con una reliquia. El progreso de acción se reinicia al abandonar la región; los logros permanentes se conservan.|Discover the monuments. Rites are optional and award coins and experience; they also unlock a relic chamber. Action progress resets when leaving the region; permanent accomplishments remain.')+'</p>'})
 }
 function quests() {
   let s = g.s
@@ -779,6 +780,7 @@ function map() {
   c.scale(17, 17)
   for (let [k, o] of w.tiles) {
     let visited = marks.has(k)
+    if (!visited && o.type?.startsWith('secret-') && g.r.rite!==2) continue
     if (!visited && !cfg.guide && !g.echo) continue
     c.fillStyle = w.closed.has(k) ? '#873d33' : visited ? '#937854' : '#344143'
     c.fillRect(o.x / U - 0.48, o.z / U - 0.48, 0.96, 0.96)

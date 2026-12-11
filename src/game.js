@@ -1,5 +1,6 @@
 import { quest } from './quests.js'
 import { omenState,tickOmen } from './omens.js'
+import { chamberNames } from './chambers.js'
 import { hazards } from './hazards.js'
 import { rites, riteState, riteReady, updateRite, riteUsed, riteLift } from './rites.js'
 import { prize } from './economy.js'
@@ -13,6 +14,8 @@ import { items } from '../data/items.js'
 import { regions } from '../data/regions.js'
 import { people, endings } from '../data/people.js'
 export const labels = {
+  secretDoor: 'Puerta del rito|Rite door',
+  relic: 'Recuperar reliquia|Recover relic',
   link: 'Atravesar el espejo|Cross the mirror',
   rite: 'Monumento ritual|Ritual monument',
   npc: 'Hablar|Talk',
@@ -102,6 +105,7 @@ export class Game {
     let r = this.r
     return (
       r.taken.includes(o.id) ||
+      (o.kind === 'secretDoor' && r.rite === 2) ||
       (o.kind === 'gate' && r.open) ||
       (o.kind === 'mist' && r.mist) ||
       (o.kind === 'veil' && (this.s.corruption >= 35 || r.veil)) ||
@@ -154,13 +158,28 @@ export class Game {
           r.rite=2
           s.coins+=12+n*2
           xp(s,20+n*3)
+          sync(w,r,s)
           this.checkpoint()
-          this.msg('Rito completado · recompensa recibida|Rite completed · reward received')
+          this.msg('Rito completado · cámara secreta abierta|Rite completed · secret chamber unlocked')
         }else{
           this.checkpoint()
           this.event('read',rites[n][1])
         }
         return
+      }
+      case 'secretDoor':
+        return this.msg('Completa el rito regional para abrir esta cámara|Complete the regional rite to open this chamber')
+      case 'relic': {
+        if(r.rite!==2 || !sight(w,s,o))return
+        const reward=this.loot('cache',1)
+        grant(s,reward)
+        grant(s,'i2',2)
+        s.coins+=18+n*2
+        xp(s,24+n*3)
+        take()
+        this.event('loot',reward)
+        this.msg(chamberNames[n])
+        break
       }
       case 'link': {
         let dest = o.val

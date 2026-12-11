@@ -1,5 +1,6 @@
 import { regions } from '../data/regions.js'
 import { U, cell, loc, height } from './physics.js'
+import { planChamber, addChamberTiles } from './chambers.js'
 import { riteSite } from './rites.js'
 export function world(id) {
   const [name, sky, glow, stone, theme, [a, c, d, e], solution, clue, story, hazard] = regions[id]
@@ -128,7 +129,13 @@ export function world(id) {
   enemy(J, 0, 0, id < 8 ? id + 12 : (id + 25) % 40, id < 8 ? 2 : 0)
   const site=riteSite(tiles,solid,objects,spawns)
   const rite=put('rite',[site.x/U,site.z/U],0,0,id)
+  const chamber=planChamber({id,tiles,solid,closed,objects,spawns,S},rite)
+  addChamberTiles(tiles,chamber)
+  const secretDoor=put('secretDoor',chamber.door,0,0,id)
+  secretDoor.axis=chamber.axis
+  const relic=put('relic',chamber.treasure,0,0,id)
   return {
+    chamber, secretDoor, relic,
     id,
     rite,
     name,
@@ -162,6 +169,7 @@ export function sync(w, r, p) {
   w.closed.clear()
   for (let o of w.objects)
     if (
+      (o.kind === 'secretDoor' && r.rite !== 2) ||
       (o.kind === 'gate' && !r.open) ||
       (o.kind === 'mist' && !r.mist) ||
       (o.kind === 'veil' && p.corruption < 35 && !r.veil)

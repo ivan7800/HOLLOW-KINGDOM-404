@@ -1,4 +1,4 @@
-import { cell,free,sight } from './physics.js'
+import { free,sight } from './physics.js'
 import { dist,front,random } from './math.js'
 
 // Ambient, non-damaging events. Their state is intentionally session-local.
@@ -32,7 +32,7 @@ export function tickOmen(g,dt){
  if(!q||!Number.isFinite(dt)||dt<=0)return
  if(q.active){
   q.active.left=Math.max(0,q.active.left-dt)
-  if(q.active.left<=0||g.danger||!g.s.life)q.active=null
+  if(q.active.left<=0||g.danger||g.attack||g.ride||g.s.life<=0)q.active=null
   return
  }
  if(g.danger||g.attack||g.ride||g.s.life<=0)return

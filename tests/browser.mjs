@@ -47,7 +47,9 @@ const snap = async (name) => {
       () => Number(getComputedStyle(document.querySelector('.panel')).opacity) > 0.98,
     )
   }
-  await p.screenshot({ path: 'qa/screens/' + name + '.jpg', quality: 91 })
+  console.log('CAPTURE ' + name)
+  // Software WebGL may stall under shared CI load; capture remains mandatory.
+  await p.screenshot({ path: 'qa/screens/' + name + '.jpg', quality: 91, timeout: 60000 })
 }
 const wait = (state) => p.waitForFunction(state)
 const press = async (key) => {
@@ -252,11 +254,71 @@ try {
     qa.act('book')
   })
   await p.getByText('Ritos regionales',{exact:true}).click()
-  await p.getByText('El muro que recuerda',{exact:true}).waitFor()
+  await p.getByText('El muro que recuerda · Archivo de la ceniza',{exact:true}).waitFor()
   await snap('09-ritos-diario')
   await p.evaluate(() => {tap(1);tap(1)})
   await wait(()=>qa.page==='play')
   record('optional rite discovery, hint, secret wall, one-time reward and journal (QA positioning)')
+  // Isolate chamber movement from combat; QA positioning is used only at the entrance.
+  await p.evaluate(() => {
+    const g=qa.g,s=g.s,w=g.w
+    g.mobs=[];g.fields=[];g.bolts=[]
+    Object.assign(s,{x:w.chamber.anchor.x,z:w.chamber.anchor.z})
+    const dest=w.relic
+    s.yaw=Math.atan2(dest.x-s.x,s.z-dest.z)
+    const advance=()=>{
+      for(let i=0;i<180&&Math.hypot(s.x-dest.x,s.z-dest.z)>1.05;i++)g.tick(.05,{z:1})
+    }
+    const key=Math.round(w.secretDoor.x/2.6)+','+Math.round(w.secretDoor.z/2.6)
+    w.closed.add(key)
+    advance()
+    if(Math.hypot(s.x-dest.x,s.z-dest.z)<3)throw Error('locked chamber collision')
+    w.closed.delete(key)
+    advance()
+    if(Math.hypot(s.x-dest.x,s.z-dest.z)>1.2)throw Error('chamber walk')
+    if(g.nearby()?.kind!=='relic')throw Error('relic focus')
+  })
+  await snap('10-camara')
+  await p.evaluate(()=>{
+    const g=qa.g,coins=g.s.coins
+    qa.act('act')
+    if(g.s.coins!==coins+18||!g.spent(g.w.relic))throw Error('relic reward')
+    qa.act('act')
+    if(g.s.coins!==coins+18)throw Error('duplicate relic reward')
+    const a=g.w.chamber.anchor,s=g.s
+    s.yaw=Math.atan2(a.x-s.x,s.z-a.z)
+    for(let i=0;i<180&&Math.hypot(s.x-a.x,s.z-a.z)>1.05;i++)g.tick(.05,{z:1})
+    if(Math.hypot(s.x-a.x,s.z-a.z)>1.2)throw Error('chamber exit')
+  })
+  record('chamber collision, movement, relic focus, reward and exit (isolated QA positioning)')
+  await p.evaluate(()=>{
+    qa.go(0)
+    const g=qa.g
+    g.mobs=[];g.fields=[];g.bolts=[]
+    // Real simulation tick, with a shortened QA-only timer and candidate headings.
+    for(const tile of g.w.tiles.values()){
+      if(g.omen.active)break
+      if(tile.type!=='nave'&&tile.type!=='start')continue
+      Object.assign(g.s,{x:tile.x,z:tile.z,pitch:0})
+      for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2]){
+        g.s.yaw=yaw;g.omen.delay=0
+        g.tick(.05,{})
+        if(g.omen.active)break
+      }
+    }
+    if(g.omen.active?.kind!=='pilgrim')throw Error('omen did not spawn')
+    g.tick(1,{})
+  })
+  await p.waitForFunction(()=>qa.v.omenRoot?.visible&&qa.v.omenMaterial.opacity>0)
+  await snap('11-presagio')
+  await p.evaluate(()=>{
+    const g=qa.g
+    g.omen.active.left=.01
+    g.tick(.05,{})
+    if(g.omen.active)throw Error('omen did not expire')
+  })
+  await p.waitForFunction(()=>!qa.v.omenRoot.visible)
+  record('ambient omen spawn, visual fade and expiry (isolated QA positioning)')
   for (let i = 0; i < 12; i++) {
     await p.evaluate((n) => {
       qa.go(n)
