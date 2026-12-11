@@ -1,5 +1,6 @@
 import { district } from './landmarks.js'
 import { annexLandmark } from './annex-art.js'
+import { planDressing,edgeKey,dressEdge,supportAnnex } from './world-dressing.js'
 import * as T from 'three'
 import { random, TAU } from './math.js'
 import { U, cell, height } from './physics.js'
@@ -12,6 +13,7 @@ export function architecture(f, scene, w) {
     flames = [],
     bridge = new T.Group(),
     lamps = []
+  const dressing=planDressing(w)
   let part = (...v) => f.part(root, ...v),
     box = (key, ...v) => part('box', key, ...v)
   const pad = (x, y, z, r) => part('plane', 'ao', x, y + 0.022, z, r, r, 1, 0, 0, -Math.PI / 2)
@@ -163,6 +165,8 @@ export function architecture(f, scene, w) {
         (type === 'court' && seed() < 0.53) ||
         (type === 'start' && b === 1) ||
         (type === 'arena' && b === -1)
+      const site=dressing.get(edgeKey(k,a,b))
+      if(site)dressEdge(f,root,w,site,full)
       let h = full ? 6.8 : type === 'bridge' ? 0.59 : 0.46 + seed() * 0.54
       box('stone', X, y + h / 2 - 0.15, Z, 2.98, h + 0.3, 0.49, 0, A)
       box('pale', X, y + h - 0.14, Z, 3, 0.19, 0.62, 0, A)
@@ -284,6 +288,7 @@ export function architecture(f, scene, w) {
   for (let o of w.solid) if (o.type === 'pillar') post(o.x, height(o.z), o.z, 4.8)
   district(f, root, w)
   annexLandmark(f,root,w)
+  supportAnnex(f,root,w)
   f.bake(root, scene)
   scene.add(bridge)
   return { flames, bridge, lamps }
