@@ -44,3 +44,11 @@ export function nearestLamps(lamps,p,count=3) {
   }
   return best.map(e=>e.lamp)
 }
+
+// Same planar culling radius as the previous distance-based calculation.
+export function chunkInRange(chunk,p,quality){
+ const sphere=chunk.boundingSphere
+ const radius=(chunk.userData.detail?(quality===4?14:34):(quality===4?37:68))+sphere.radius
+ return distanceSquared(p,sphere.center)<radius*radius
+}
+export function actorExpired(e){return e.hp<=0&&e.dying<=0}
