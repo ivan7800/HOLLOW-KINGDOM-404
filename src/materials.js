@@ -202,11 +202,12 @@ export function applyPaletteQuality(lib, roots, quality) {
     lib[key] = next
   }
   for (const root of roots) root?.traverse(node => {
-    if (swaps.has(node.material)) node.material = swaps.get(node.material)
+    // Large static batches retain the inexpensive baked albedo shader.
+    if (!node.isInstancedMesh && swaps.has(node.material)) node.material = swaps.get(node.material)
   })
   lib.reliefActive = enabled
 }
-export function palette(w, quality) {
+export function palette(w) {
   const lib = {},
     make = (key, c, map = null, unlit = false) =>
       (lib[key] = new (unlit ? T.MeshBasicMaterial : T.MeshLambertMaterial)({ color: c, map }))
@@ -293,6 +294,5 @@ export function palette(w, quality) {
     pairs.push([key,base,detailed])
   }
   Object.defineProperties(lib,{reliefPairs:{value:pairs},reliefActive:{value:false,writable:true}})
-  applyPaletteQuality(lib,[],quality)
   return lib
 }
