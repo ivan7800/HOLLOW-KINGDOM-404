@@ -5,6 +5,7 @@ import { canAscend,planAscension,cycleLabel } from './cycles.js'
 import { explorationModes,explorationPolicy,mapTiles,explorationProgress,mapGoal } from './exploration.js'
 import { traces, passage } from './discovery.js'
 import { inventoryOrders,inventoryGrades,itemGrade,inventoryList,compareGear } from './inventory.js'
+import { itemIllustration } from './item-art.js'
 import { condition } from './quests.js'
 import { vows } from '../data/people.js'
 import { merchandise, buy, sell, upgrade, craft } from './economy.js'
@@ -608,7 +609,7 @@ function detail(id, b = bag) {
       },
     ])
   panel('detail', name(id), rows, {
-    text: '<p>' + tr(it.lore) + '</p><p class="teal">' + descr + '</p>'+comparisonText(p,id),
+    text: '<div class="hk-item-detail">'+itemIllustration(id)+'<div><p>' + tr(it.lore) + '</p><p class="teal">' + descr + '</p></div></div>'+comparisonText(p,id),
     label: tr(slots[st]) + ' · × ' + (has || 0),
     back: b,
   })
@@ -642,7 +643,7 @@ function comparisonText(s,id){
  const it=items[id],q=compareGear(s,id)
  let text='<p><small>'+tr('Grado de catálogo|Catalogue grade')+' · '+tr(inventoryGrades[itemGrade(it)])+'</small></p>'
  if(!q)return text
- text+='<p><strong>'+tr('Comparar con|Compare with')+' '+name(q.current)+'</strong></p>'
+ text+='<div class="hk-item-compare">'+itemIllustration(q.current)+'<p><strong>'+tr('Comparar con|Compare with')+' '+name(q.current)+'</strong></p></div>'
  if(!q.comparable)text+='<small>'+tr('Distinta familia o función: diferencias sin valoración de mejora.|Different family or function: differences without upgrade judgement.')+'</small>'
  if(it.slot===0||it.slot===4)text+='<p><small>'+tr('Valores base; no incluyen especializaciones ni resistencias enemigas.|Base values; excludes mastery and enemy resistances.')+'</small></p>'
  text+=q.rows.map(row=>'<p><small>'+tr(row.label)+'</small> · '+row.current+' → '+row.candidate+
@@ -677,6 +678,11 @@ function bag() {
   wide:true,grid:true,label:status(),
   text:'<small>'+list.length+' '+tr('objetos · ◆ Equipado|items · ◆ Equipped')+'</small>'+
    (list.length?'':'<p>'+tr('No hay objetos con estos filtros.|No items match these filters.')+'</p>')
+ })
+ const rows=dom.querySelectorAll('.rows button')
+ list.forEach((id,i)=>{
+  const row=rows[i+1];row.classList.add('hk-item-row');row.dataset.itemId=id
+  row.insertAdjacentHTML('afterbegin',itemIllustration(id))
  })
 }
 function masteryText(a){
