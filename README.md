@@ -76,27 +76,11 @@ npm run sfx
 
 La variable opcional HK_BROWSER selecciona un binario local de Chromium. La prueba cruzada devuelve un error si algún motor carece de WebGL 2. La prueba principal recompila con instrumentación de diagnóstico antes de regenerar la versión de distribución sin ella. No ejecutes compilaciones a la vez sobre dist.
 
-### Publicar en GitHub Pages
+### Publicación y estado de FINAL ASCENSION
 
-El destino previsto es **ivan7800/HOLLOW-KINGDOM-404**. Este paquete no crea repositorios ni publica cambios.
+[Jugar en GitHub Pages](https://ivan7800.github.io/HOLLOW-KINGDOM-404/). El repositorio activo es [ivan7800/HOLLOW-KINGDOM-404](https://github.com/ivan7800/HOLLOW-KINGDOM-404). Las incorporaciones a main activan Checks y Publish Vaelthar; el despliegue vuelve a validar el cliente antes de publicar dist. Comprueba Actions para identificar la revisión desplegada. Exporta el progreso antes de cambiar de origen o actualizar. No borres el almacenamiento del sitio para renovar la caché.
 
-1. Crea el futuro repositorio vacío y revisa la política de uso de LICENSE antes de compartir el contenido. Si ya existe, integra los archivos sobre una rama del estado actual y revisa el cambio mediante una solicitud de incorporación.
-2. En un repositorio vacío, abre una terminal en la raíz extraída, donde está package.json. Si quieres usar Git desde cero, ejecuta los comandos de abajo.
-3. En GitHub, abre **Settings → Pages → Build and deployment** y selecciona **GitHub Actions** como origen.
-4. Revisa el resultado de **Checks**. En **Actions → Publish Vaelthar → Run workflow**, elige main. El despliegue es manual y vuelve a comprobar el juego antes de enviar únicamente dist.
-5. Sigue el enlace producido por la acción. La dirección prevista es [ivan7800.github.io/HOLLOW-KINGDOM-404](https://ivan7800.github.io/HOLLOW-KINGDOM-404/). Es un destino previsto, sin despliegue verificado.
-6. Prueba Nueva partida, Continuar, recarga offline, fuentes e iconos desde esa dirección. Una partida guardada en localhost se traspasa mediante JSON.
-
-```sh
-git init -b main
-git add .
-git status
-git commit -m "Hollow Kingdom 404 v0.9.0"
-git remote add origin https://github.com/ivan7800/HOLLOW-KINGDOM-404.git
-git push -u origin main
-```
-
-El flujo sigue la [documentación oficial de GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages). Para actualizar, conserva la ruta, verifica el esquema de guardado y lanza de nuevo el flujo. No borres el almacenamiento del sitio para renovar la caché.
+Esta edición sigue en desarrollo (0.9.0); las ramas candidatas no equivalen a publicación. Consulta [la auditoría de aceptación](docs/FINAL-GOLD-AUDIT.md) y [los criterios GOLD](docs/FINAL-ASCENSION-ACCEPTANCE.md). No se certifican 9,5/10 ni dispositivos físicos sin evidencia.
 
 ### Guía de archivos
 
