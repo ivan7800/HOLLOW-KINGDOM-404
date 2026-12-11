@@ -30,11 +30,12 @@ test('high corruption invocation attracts one observable fracture and grants tem
  if(d>8){g.s.x=o.x+(g.s.x-o.x)*7/d;g.s.z=o.z+(g.s.z-o.z)*7/d}
  g.s.yaw=bearing(g.s,o)
  g.echo=0
- const before=JSON.stringify(g.s)
+ const before=JSON.parse(JSON.stringify(g.s))
  tickOmen(g,1);assert.equal(g.echo,0)
  tickOmen(g,.51);assert.equal(g.echo,7);assert.equal(o.claimed,true)
  g.echo=2;tickOmen(g,1);assert.equal(g.echo,2)
- assert.equal(JSON.stringify(g.s),before)
+ before.chronicle.counts.fractures++
+ assert.deepEqual(g.s,before)
  g.danger=true;tickOmen(g,.1);assert.equal(g.omen.active,null)
  assert.equal(new Game(decode(encode(g.s))).omen.fracturePending,false)
 })
