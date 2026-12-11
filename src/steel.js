@@ -94,3 +94,8 @@ export function firstContact(w,a,b,isFree){
  }
  return null
 }
+
+// Mechanical arcs in radians, separate from visual animation arcs.
+const lightArcs=Object.freeze([.82,.74,.16,.68,1.12]),heavyArcs=Object.freeze([1.14,1.06,.16,.96,1.42])
+export function meleeArc(style,heavy){return (heavy?heavyArcs:lightArcs)[style]??(heavy?1.14:.82)}
+export function openingMultiplier(e){return e.state==='recover'?(e.boss?1.06:1.12):1}

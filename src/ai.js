@@ -2,7 +2,7 @@ import { dist, front, bearing, clamp } from './math.js'
 import { waypoint, walk, path, sight } from './physics.js'
 import { hurt, damage, shot } from './combat.js'
 import { recoverPoise } from './steel.js'
-import { senses,keeperAttack,keeperReach,alertPack,flankTarget } from './tactics.js'
+import { senses,encounterAttack,keeperReach,alertPack,flankTarget } from './tactics.js'
 export function think(g, e, dt) {
   const p = g.s,
     home = e.home,
@@ -98,7 +98,7 @@ export function think(g, e, dt) {
   if (e.memory && vision) {
     g.danger = true
     if (e.boss) g.boss = e
-    let move = keeperAttack(e)
+    let move = encounterAttack(e,d)
     let reach = keeperReach(move,e)
     if (d < reach && e.cd <= 0 && (g.cadence <= 0 || e.boss)) {
       e.yaw = bearing(e, p)
