@@ -29,3 +29,6 @@ Base: 10d7f5dc5572181090c4242a2809ccc9b4bc5ad3 (v0.9.0). Rama activa: abyssal/se
 
 - RC01: PR #12 fusionado en 7c92798 tras CI 48785042413 (80/80, validate/build/Chromium/portátil). Despliegue de ese commit aún por confirmar.
 - RC02: rama final-ascension/rc02-visuals. Materiales con relieve opcional, iluminación regional, gestión de recursos y pruebas. CI y revisión visual pendientes; no GOLD.
+
+- RC02: PR #13 merged ec507ed after CI 48800362415 (82/82 and full browser/portable). RC03: PR #14 merged 8247dc7 after CI 48800769166 (84/84 and full browser/portable). Individual screenshot inspection and physical acceptance remain open. Pages for these merges not yet confirmed.
+- RC04: optional isolated regional annexes and twelve landmark compositions, tests and browser captures. Candidate CI pending.
