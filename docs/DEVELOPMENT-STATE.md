@@ -26,3 +26,6 @@ Base: 10d7f5dc5572181090c4242a2809ccc9b4bc5ad3 (v0.9.0). Rama activa: abyssal/se
 - Base c00b1a3: CI 48772373259 confirmada 78/78 y Pages 48772373165 success.
 - Rama final-ascension/rc01-foundation: protección de guardado sobredimensionado y dos regresiones; no cambia formato ni IDs. CI de candidato pendiente.
 - Auditoría inicial, hoja de ruta y aceptación en docs/FINAL-ASCENSION-*.md. Capturas actuales, medición física y revisión integral pendientes. No GOLD.
+
+- RC01: PR #12 fusionado en 7c92798 tras CI 48785042413 (80/80, validate/build/Chromium/portátil). Despliegue de ese commit aún por confirmar.
+- RC02: rama final-ascension/rc02-visuals. Materiales con relieve opcional, iluminación regional, gestión de recursos y pruebas. CI y revisión visual pendientes; no GOLD.
