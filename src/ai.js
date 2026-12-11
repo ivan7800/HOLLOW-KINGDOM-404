@@ -2,6 +2,7 @@ import { dist, front, bearing, clamp } from './math.js'
 import { waypoint, walk, path, sight } from './physics.js'
 import { hurt, damage, shot } from './combat.js'
 import { recoverPoise } from './steel.js'
+import { senses,keeperAttack,keeperReach,alertPack,flankTarget } from './tactics.js'
 export function think(g, e, dt) {
   const p = g.s,
     home = e.home,
@@ -32,9 +33,9 @@ export function think(g, e, dt) {
     e.state = 'stun'
     return
   }
+  const sense=senses(e)
   let vision = d < 17 && sight(g.w, e, p),
-    aware =
-      (vision && d < (style === 'ambush' ? 5 : style === 'watch' ? 10 : 14)) || (g.noise > 0 && d < 15)
+    aware = (vision && d < sense.vision) || (g.noise > 0 && d < sense.hearing && (vision || d < 4))
   if (e.boss && e.phase === 1 && e.hp <= e.max * 0.52) {
     e.phase = 2
     e.cd = 0.85
@@ -64,7 +65,7 @@ export function think(g, e, dt) {
       g.fields.push({ x: e.aim.x, z: e.aim.z, t: 1.35, el: e.el, power, r: 2.45 })
     } else {
       if (move === 'pounce' || move === 'rush')
-        walk(g.w, e, Math.sin(e.yaw) * Math.min(d - 0.5, 2), -Math.cos(e.yaw) * Math.min(d - 0.5, 2))
+        walk(g.w, e, Math.sin(e.yaw) * Math.max(0,Math.min(d - 0.5, 2)), -Math.cos(e.yaw) * Math.min(d - 0.5, 2))
       if (
         dist(e, p) < (move === 'quake' ? 5 : move === 'sweep' ? 3.6 : Math.min(3.6, e.reach) + 0.25) &&
         front(e, p, move === 'quake' ? 3.2 : move === 'sweep' ? 2 : 0.89) &&
@@ -80,14 +81,12 @@ export function think(g, e, dt) {
   }
   if (e.state === 'recover' && (e.timer -= dt) > 0) return
   if (aware && territory < (e.boss ? 12 : 22)) {
-    e.memory = 3.6
+    e.memory = sense.memory
     e.last = { x: p.x, z: p.z }
-    if (style === 'pack')
-      for (let m of g.mobs)
-        if (dist(m, e) < 10 && !m.boss) {
-          m.memory = 4
-          m.last = e.last
-        }
+    if (style === 'pack' && vision && e.age >= (e.alertAt||0)) {
+      e.alertAt=e.age+.8
+      alertPack(g,e)
+    }
   } else e.memory = Math.max(0, (e.memory || 0) - dt)
   let target = e.memory ? (vision ? p : e.last) : home
   if (!e.memory && style === 'patrol')
@@ -99,16 +98,8 @@ export function think(g, e, dt) {
   if (e.memory && vision) {
     g.danger = true
     if (e.boss) g.boss = e
-    let move = e.phase === 2 && e.count % 2 === 0 ? e.second : e.move
-    let reach = ['bolt', 'fan', 'venom', 'spiral', 'orb', 'snare', 'wave', 'cross', 'mend'].includes(
-      move,
-    )
-      ? 12
-      : move === 'rush'
-        ? 6
-        : move === 'quake'
-          ? 5
-          : Math.min(e.reach, 3.6)
+    let move = keeperAttack(e)
+    let reach = keeperReach(move,e)
     if (d < reach && e.cd <= 0 && (g.cadence <= 0 || e.boss)) {
       e.yaw = bearing(e, p)
       e.timer = e.tell * (e.phase === 2 ? 0.8 : 1)
@@ -123,7 +114,7 @@ export function think(g, e, dt) {
     if ((style === 'kite' && d < 5) || (style === 'timid' && e.hp < e.max * 0.4 && d < 6))
       target = { x: e.x * 2 - p.x, z: e.z * 2 - p.z }
     else if (style === 'flank' && d > 3)
-      target = { x: p.x + Math.cos(bearing(e, p)) * 1.8, z: p.z + Math.sin(bearing(e, p)) * 1.8 }
+      target = flankTarget(g.w,e,p)
     else if (d < Math.min(reach * 0.68, style === 'guard' ? 2 : 1.6)) {
       e.yaw = bearing(e, p)
       e.state = 'guard'

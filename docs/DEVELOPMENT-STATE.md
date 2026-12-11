@@ -11,3 +11,5 @@ Base: 10d7f5dc5572181090c4242a2809ccc9b4bc5ad3 (v0.9.0). Rama activa: abyssal/se
 - PR #5 fusionado f18652a tras CI 48745197552 completa (55/55); despliegue pendiente. PR #6 integrado sobre nueva base, sucesos sobrenaturales y prueba de navegador; CI conjunta pendiente.
 
 - PR #6 fusionado 0ca4fe2 tras CI 48749459964 completa (57/57, navegador y portátil); cámaras publicadas. Fase 5 PR #7 actualizado sobre esta base, cinco perfiles de arma, impactos de partículas, postura de enemigos guardianes y vibración opcional. CI conjunta pendiente; balance humano y mando físico sin verificar.
+
+- PR #7 fusionado 1f0e4cb tras CI 48751248140 (63/63; campaña completa automatizada, navegador y portátil). PR #6 publicado. Fase 6 Bestiary Awakening: sentidos por rol, alertas de grupo, flanqueo y tercera acción de cada jefe; CI pendiente. Pruebas físicas y balance humano pendientes.
