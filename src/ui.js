@@ -1,5 +1,6 @@
 import { tutorialStep } from './tutorial.js'
 import { traces, passage } from './discovery.js'
+import { inventoryOrders,inventoryGrades,itemGrade,inventoryList,compareGear } from './inventory.js'
 import { condition } from './quests.js'
 import { vows } from '../data/people.js'
 import { merchandise, buy, sell, upgrade, craft } from './economy.js'
@@ -176,6 +177,7 @@ function event(k, v) {
   if (k === 'ending') {sound.cue('ending');ending(v)}
 }
 function game(s) {
+  Object.assign(bagView,{slot:-1,order:'category',equipped:false})
   try {
     view ??= new Renderer(cv, cfg)
     g = new Game(s, event)
@@ -578,7 +580,7 @@ function detail(id, b = bag) {
       },
     ])
   panel('detail', name(id), rows, {
-    text: '<p>' + tr(it.lore) + '</p><p class="teal">' + descr + '</p>',
+    text: '<p>' + tr(it.lore) + '</p><p class="teal">' + descr + '</p>'+comparisonText(p,id),
     label: tr(slots[st]) + ' · × ' + (has || 0),
     back: b,
   })
@@ -605,29 +607,49 @@ function describe(id) {
     () => '+ ' + it.power,
   ][st]()
 }
+const bagView={slot:-1,order:'category',equipped:false}
+const bagIcons=['⚔','⛨','◈','✧','✦','▣']
+const bagOrderLabels=['Categoría|Category','Nombre|Name','Valor|Value','Grado|Grade']
+function comparisonText(s,id){
+ const it=items[id],q=compareGear(s,id)
+ let text='<p><small>'+tr('Grado de catálogo|Catalogue grade')+' · '+tr(inventoryGrades[itemGrade(it)])+'</small></p>'
+ if(!q)return text
+ text+='<p><strong>'+tr('Comparar con|Compare with')+' '+name(q.current)+'</strong></p>'
+ if(!q.comparable)text+='<small>'+tr('Distinta familia o función: diferencias sin valoración de mejora.|Different family or function: differences without upgrade judgement.')+'</small>'
+ if(it.slot===0||it.slot===4)text+='<p><small>'+tr('Valores base; no incluyen especializaciones ni resistencias enemigas.|Base values; excludes mastery and enemy resistances.')+'</small></p>'
+ text+=q.rows.map(row=>'<p><small>'+tr(row.label)+'</small> · '+row.current+' → '+row.candidate+
+  ' <span class="'+(row.better>0?'teal':row.better<0?'gold':'')+'">'+
+  (row.better>0?'▲ ':row.better<0?'▼ ':'')+(row.delta>0?'+':'')+row.delta+'</span></p>').join('')
+ return text
+}
+function inventoryFilters(){
+ const set=(key,value)=>{bagView[key]=value;bag()}
+ panel('bag-filters',tr('Filtros de inventario|Inventory filters'),[
+  [tr('Todos los objetos|All items'),()=>set('slot',-1),bagView.slot===-1?'◆':''],
+  ...slots.map((label,i)=>[bagIcons[i]+' '+tr(label),()=>set('slot',i),bagView.slot===i?'◆':'']),
+  [tr('Solo equipados|Equipped only'),()=>set('equipped',!bagView.equipped),bagView.equipped?'◆':'◇'],
+  ...inventoryOrders.map((order,i)=>[tr('Orden|Sort')+' · '+tr(bagOrderLabels[i]),()=>set('order',order),bagView.order===order?'◆':'']),
+  [tr('Restablecer filtros|Reset filters'),()=>{Object.assign(bagView,{slot:-1,order:'category',equipped:false});bag()}]
+ ],{back:bag,wide:true,grid:true})
+}
 function bag() {
-  let s = g.s
-  let list = Object.keys(s.bag)
-    .filter((k) => s.bag[k])
-    .sort((a, b) => items[a].slot - items[b].slot)
-  panel(
-    'bag',
-    tr('Inventario|Inventory'),
-    list.map((k) => [
-      (s.gear.includes(k) ? '◆ ' : '◇ ') + name(k),
-      () => detail(k),
-      items[k].slot === 5 ? '×' + s.bag[k] : tr(slots[items[k].slot]),
-    ]),
-    {
-      wide: true,
-      grid: true,
-      label: status(),
-      text:
-        '<small>' +
-        tr('◆ Equipado · Selecciona para ver propiedades|◆ Equipped · Select to view properties') +
-        '</small>',
-    },
-  )
+ let s=g.s
+ const list=inventoryList(s,{...bagView,en:!!cfg.en})
+ const category=bagView.slot===-1?tr('Todos|All'):tr(slots[bagView.slot])
+ const summary=category+' · '+tr(bagOrderLabels[inventoryOrders.indexOf(bagView.order)])+
+   (bagView.equipped?' · '+tr('Equipados|Equipped'):'')
+ panel('bag',tr('Inventario|Inventory'),[
+  [tr('Filtros y orden|Filters and sorting'),inventoryFilters,summary],
+  ...list.map(k=>[
+   (s.gear.includes(k)?'◆ ':'◇ ')+bagIcons[items[k].slot]+' '+name(k),
+   ()=>detail(k),
+   (items[k].slot===5?'×'+s.bag[k]:tr(slots[items[k].slot]))+' · '+tr(inventoryGrades[itemGrade(items[k])])
+  ])
+ ],{
+  wide:true,grid:true,label:status(),
+  text:'<small>'+list.length+' '+tr('objetos · ◆ Equipado|items · ◆ Equipped')+'</small>'+
+   (list.length?'':'<p>'+tr('No hay objetos con estos filtros.|No items match these filters.')+'</p>')
+ })
 }
 function masteryText(a){
  const m=a.mastery,s=a.spellMastery

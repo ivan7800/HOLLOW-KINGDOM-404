@@ -56,7 +56,7 @@ try {
   await playing()
   verified.push('Continue')
   await key('KeyI')
-  await click('◇ Tejo de Iri')
+  await page.getByRole('button',{name:/Tejo de Iri/}).click()
   await click('Equipar')
   await playing()
   await key('KeyV')
