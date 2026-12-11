@@ -355,7 +355,7 @@ export class Game {
     ]
   }
   finish(i) {
-    if (!this.r.boss || this.w.id !== regions.length - 1 || !this.ends()[i] || !endings[i]) return false
+    if (this.s.life <= 0 || !Number.isInteger(i) || !this.r.boss || this.w.id !== regions.length - 1 || !this.ends()[i] || !endings[i]) return false
     if (!this.s.ends.includes(i)) this.s.ends.push(i)
     this.s.ngCycle=cycleOf(this.s)
     this.s.cycleComplete=true
