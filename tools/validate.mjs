@@ -32,6 +32,8 @@ assert.deepEqual(totals, {
   endings: 5,
 })
 for (let w of all) {
+  assert(w.secretDoor && w.relic && w.chamber.cells.length===11)
+  assert(w.relic.id<48, 'save ID budget')
   assert.equal(w.objects.filter(o=>o.kind==='rite').length,1)
   assert.equal(w.rite.id,w.objects.length-1)
   for (let e of w.spawns) assert((e.boss ? bosses : foes)[e.n])

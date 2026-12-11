@@ -11,11 +11,11 @@ test('12 optional monuments preserve canonical IDs and can be reached before man
   for(let n=0;n<12;n++){
     const w=world(n),r=record(),p=initial()
     sync(w,r,p)
-    assert.equal(w.rite.id,w.objects.length-1)
+    assert.equal(w.rite.id,w.objects.length-3)
     assert.equal(w.rite.kind,'rite')
     assert.ok(free(w,w.rite.x,w.rite.z,.36))
     assert.ok(path(w,loc(...w.S),w.rite).length,'unreachable rite '+n)
-    assert.ok(w.objects.slice(0,-1).every(o=>dist(o,w.rite)>=3.7))
+    assert.ok(w.objects.slice(0,w.rite.id).every(o=>dist(o,w.rite)>=3.7))
   }
 })
 test('all twelve rites require their intended action and grant rewards exactly once',()=>{
