@@ -1,4 +1,4 @@
-import { regionScores,scoreState,scoreStep,audioPosition } from './score.js'
+import { regionScores,scoreState,scoreStep,audioPosition,ambienceEvent } from './score.js'
 export class Sound {
   constructor(config) {
     this.config = config
@@ -8,6 +8,8 @@ export class Sound {
     this.mode='pause'
     this.zone=-1
     this.voices=new Set()
+    this.voiceGains=new Map()
+    this.trackVoices=new Set()
     this.fxNodes=new Set()
   }
   init() {
@@ -128,7 +130,7 @@ export class Sound {
       this.noise(0.19, 180, 0.39 * vol, pan)
     }
   }
-  tone(freq,duration,volume,cutoff,type='sine',attack=.12){
+  tone(freq,duration,volume,cutoff,type='sine',attack=.12,track=false){
     if(!this.c||this.voices.size>=24||!Number.isFinite(freq))return
     const c=this.c,now=c.currentTime,o=c.createOscillator(),v=c.createGain(),b=c.createBiquadFilter()
     o.type=type;o.frequency.value=freq;b.frequency.value=cutoff;b.Q.value=1.2
@@ -137,8 +139,21 @@ export class Sound {
     v.gain.exponentialRampToValueAtTime(.0001,now+duration)
     o.connect(b).connect(v).connect(this.music)
     this.voices.add(o)
-    o.onended=()=>{this.voices.delete(o);o.disconnect();b.disconnect();v.disconnect()}
+    this.voiceGains.set(o,v.gain)
+    if(track)this.trackVoices.add(o)
+    o.onended=()=>{this.voices.delete(o);this.trackVoices.delete(o);this.voiceGains.delete(o);o.disconnect();b.disconnect();v.disconnect()}
     o.start(now);o.stop(now+duration)
+  }
+  fadeTrack(now){
+    // Retire only old music notes, not death/ending cues or sound effects.
+    for(const o of this.trackVoices){
+      const gain=this.voiceGains.get(o)
+      if(!gain)continue
+      if(typeof gain.cancelAndHoldAtTime==='function')gain.cancelAndHoldAtTime(now)
+      else {const v=gain.value;gain.cancelScheduledValues(now);gain.setValueAtTime(v,now)}
+      gain.setTargetAtTime(.0001,now,.18)
+    }
+    this.trackVoices.clear()
   }
   cue(name){
     if(!this.c||this.c.state!=='running')return
@@ -153,12 +168,16 @@ export class Sound {
     const now=c.currentTime,s=g?.s,zone=s?.zone||0,p=regionScores[zone]||regionScores[0]
     const mode=scoreState(g,paused)
     if(mode!==this.mode||zone!==this.zone){
+      this.fadeTrack(now)
       this.mode=mode;this.zone=zone;this.index=0;this.next=now+.3
       this.musicBus.gain.setTargetAtTime(mode==='pause'?.20:1,now,.28)
     }
     this.air.frequency.setTargetAtTime(p.air+22*Math.sin(now*.55),now,.2)
     if(mode!=='pause'&&g&&now>this.fxTime){
-      this.play(s.sta<20?'breath':s.corruption>=50?'whisper':p.ambient)
+      const name=ambienceEvent(zone,s.corruption,s.sta,Math.random())
+      const angle=Math.random()*Math.PI*2,distance=4+Math.random()*5
+      const pos=Number.isFinite(s.x)&&Number.isFinite(s.z)&&name!=='breath'?{x:s.x+Math.sin(angle)*distance,z:s.z-Math.cos(angle)*distance}:undefined
+      this.play(name,pos,s)
       this.fxTime=now+5+Math.random()*7
     }
     if(mode==='pause'||g?.ride||this.next>now)return
@@ -166,7 +185,7 @@ export class Sound {
     this.next=now+step.duration
     if(step.rest)return
     for(const [j,k] of step.voices.entries()){
-      this.tone(step.note*k*(j===2?1+step.detune:1),step.duration*1.65,j===0?.077:.026,step.cutoff,j===1?'triangle':'sine',mode==='battle'||mode==='boss'?.055:.38)
+      this.tone(step.note*k*(j===2?1+step.detune:1),step.duration*1.65,j===0?.077:.026,step.cutoff,j===1?'triangle':'sine',mode==='battle'||mode==='boss'?.055:.38,true)
     }
   }
 }
