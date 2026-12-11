@@ -2,6 +2,7 @@ import * as T from 'three'
 import { TAU } from './math.js'
 import { flameGeometry, bladeGeometry, axeGeometry } from './art-geometry.js'
 import { rigProfile, attackPose } from './visual-style.js'
+import { creatureProfile, signaturePose } from './creature-style.js'
 export class Forms {
   constructor(materials) {
     this.mat = materials
@@ -71,6 +72,78 @@ export class Forms {
     }
     this.batches = {}
   }
+}
+// Distinct silhouette accents reuse the existing geometry/material library.
+// They are purely visual and do not alter hitboxes, attack reach or timing.
+export function creatureSignature(f,chest,head,profile) {
+  const [motif,mat,width,height]=profile
+  const root=f.group(chest)
+  const part=(kind,key,...args)=>f.part(root,kind,key,...args)
+  switch(motif){
+    case 'mask':
+      part('rock',mat,0,.49,.30,.40,.48,.19)
+      part('box','black',0,.52,.414,.32,.045,.045)
+      break
+    case 'spines':
+      for(let j=0;j<5;j++)part('cone',mat,0,.30+j*.03,-.12-j*.11,.15,.44+j*.04,.17,0,0,-.55)
+      break
+    case 'bell':
+      part('bowl',mat,0,-.16,.33,.52,.48,.42,Math.PI)
+      part('gem','dark',0,-.43,.34,.12,.19,.12)
+      break
+    case 'shield':
+      for(const s of [-1,1]) {
+        part('shield',mat,s*.41,.11,.08,.51,.11,.61,0,0,Math.PI/2)
+        part('gem','gold',s*.41,.11,.16,.13,.15,.12)
+      }
+      break
+    case 'antennae':
+      for(const s of [-1,1]){
+        part('cone',mat,s*.21,.89,.06,.085,.73,.085,-s*.48)
+        part('gem',mat,s*.38,1.18,.06,.12,.20,.12)
+      }
+      break
+    case 'mane':
+      for(let j=0;j<5;j++)part('cone',mat,0,.28-j*.09,-.30-j*.08,.42-j*.05,.48,.14,0,0,-.65)
+      break
+    case 'crown':
+      for(let j=0;j<5;j++)part('cone',mat,(j-2)*.13,.77+(.2-Math.abs(j-2)*.07),-.06,.13,.32,.17,-(j-2)*.19)
+      break
+    case 'sails':
+      for(const s of [-1,1]){
+        part('gem',mat,s*.52,.24,-.26,.62,.94,.08,-s*.48)
+        part('post','dark',s*.52,.24,-.32,.055,.92,.07,-s*.48)
+      }
+      break
+    case 'roots':
+      for(const s of [-1,1])for(let j=0;j<3;j++)
+        part('cone',mat,s*(.29+j*.13),.18+j*.14,-.17-j*.07,.13,.56,.14,-s*(.55+j*.25))
+      break
+    case 'scroll':
+      part('box',mat,0,-.10,.32,.50,.70,.07)
+      for(const s of [-1,1])part('post','gold',0,-.10+s*.35,.34,.09,.58,.09,Math.PI/2)
+      break
+    case 'veil':
+      part('box',mat,0,.13,-.31,.80,1.10,.06,.08)
+      part('box',mat,0,.54,.31,.40,.63,.045)
+      break
+    case 'claws':
+      for(const s of [-1,1])for(let j=0;j<3;j++)
+        part('cone',mat,s*(.38+j*.09),-.28-j*.06,.31,.11,.48,.15,s*.70,0,Math.PI/2)
+      break
+    case 'drill':
+      part('cone',mat,.47,.03,.43,.48,.77,.48,0,0,Math.PI/2)
+      for(let j=0;j<3;j++)part('ring','dark',.47,.03,.24+j*.16,.49-j*.12,.49-j*.12,.7)
+      break
+    case 'pods':
+      for(let j=0;j<5;j++){
+        const a=j*TAU/5
+        part('ball',mat,Math.sin(a)*.37,.05+Math.cos(a)*.31,-.27,.20,.30,.20)
+      }
+      break
+  }
+  root.scale.set(width,height,width)
+  return root
 }
 export function figure(f, p, shape = 0, boss = false, statue = false, npc = false, variant = 0) {
   const root = f.group(p),
@@ -213,18 +286,20 @@ export function figure(f, p, shape = 0, boss = false, statue = false, npc = fals
       make(chest,'box',trim,0,-.19,.24,.30,.09,.06)
     }
   }
+  const identity=(!npc&&!statue)?creatureProfile(variant,boss):null
+  const signature=identity?creatureSignature(f,chest,head,identity):null
   if (boss) body.scale.setScalar(1.68 + (variant % 3) * 0.12)
   if (animal) {
     legs.forEach((m) => (m.scale.y = 0.55))
   }
-  return { root, body, chest, head, arms, legs, wings, animal, fly, rig }
+  return { root, body, chest, head, arms, legs, wings, animal, fly, rig, identity, signature }
 }
 export function animate(m, e, t) {
   const moving = ['patrol','pursue','search'].includes(e.state)
   const rig = m.rig || rigProfile(e.shape)
   const {wind,recover,progress,settle,cast,lunge,sweep}=attackPose(e)
   const dying=e.hp<=0
-  const phase=t*rig.gait+e.id, bob=Math.sin(phase)
+  const phase=t*rig.gait*(m.identity?.[4]??1)+e.id, bob=Math.sin(phase)
   const prep=wind ? .30+.70*Math.sin(progress*Math.PI/2) : 0
   m.root.rotation.y=Math.PI-e.yaw
   m.body.position.y=(m.fly?.42+Math.sin(t*3)*.12:0)+(moving?.055*Math.abs(bob):.02*Math.sin(t*3))
@@ -238,6 +313,11 @@ export function animate(m, e, t) {
     if(m.wings[i])m.wings[i].rotation.y=sign*Math.sin(t*(e.shape===4?9:5.5))*(wind?.85:.59)
   })
   m.head.rotation.z=Math.sin(phase*.36)*.1
+  if(m.signature){
+    const pose=signaturePose(m.identity,t,e.phase,dying)
+    m.signature.scale.set(m.identity[2]*pose.scale,m.identity[3]*pose.scale,m.identity[2]*pose.scale)
+    m.signature.rotation.z=pose.tilt
+  }
   m.glow.visible = wind || e.hit > 0
   m.glow.scale.setScalar(wind ? 2 + Math.sin(t * 22) * 0.39 : 1.15)
   m.root.visible = !dying || e.dying > 0
