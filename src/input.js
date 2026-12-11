@@ -1,4 +1,5 @@
 import { clamp, wrap } from './math.js'
+import { keyboardDefaults,padDefaults,cleanBindings,keyboardAction,padAction } from './bindings.js'
 import { TouchControls, deadzone } from './touch.js'
 export const defaults = {
   en: 0,
@@ -21,6 +22,7 @@ export const defaults = {
   touchSens: 55,
   leftHand: 0,
   padDead: 18,
+  padGlyph: 0,
   padSens: 50,
   haptics: 0,
   adaptive: 0,
@@ -33,6 +35,7 @@ export function config() {
     const ranges = {
       quality: [0, 4],
       guide: [0, 2],
+      padGlyph: [0, 2],
       touch: [0, 2],
       touchSize: [80, 120],
       touchOpacity: [25, 100],
@@ -52,7 +55,11 @@ export function config() {
       let [a, b] = ranges[k] || [0, 1]
       if (Number.isInteger(v[k]) && v[k] >= a && v[k] <= b) c[k] = v[k]
     }
+    c.keyCombat=cleanBindings(v.keyCombat,keyboardDefaults)
+    c.padCombat=cleanBindings(v.padCombat,padDefaults)
   } catch {}
+  c.keyCombat??=[...keyboardDefaults]
+  c.padCombat??=[...padDefaults]
   return c
 }
 const keys = {
@@ -119,9 +126,9 @@ export class Controls {
         } else if (['KeyM', 'KeyI', 'KeyJ', 'KeyH'].includes(e.code)) api.back()
         return
       }
-      press(keys[e.code] || e.code, true)
+      press(keyboardAction(e.code,cfg,keys[e.code] || e.code), true)
     })
-    addEventListener('keyup', (e) => press(keys[e.code] || e.code, false))
+    addEventListener('keyup', (e) => press(keyboardAction(e.code,cfg,keys[e.code] || e.code), false))
     canvas.addEventListener('mousedown', (e) => {
       if (!api.play() || this.touch.enabled()) return
       this.gamepad = false
@@ -205,11 +212,15 @@ export class Controls {
         this.stick = [0, 0, 0, 0]
         this.gamepad = false
         this.connected = false
+        this.padId = ''
         this.last = []
       }
       return
     }
+    const id=g.id||''
+    if(this.connected&&this.padId!==id){this.padHeld={};this.last=[];this.stick=[0,0,0,0]}
     this.connected = true
+    this.padId=id
     this.stick = [0, 1, 2, 3].map((i) => deadzone(g.axes[i], this.cfg.padDead / 100))
     if (this.stick.some((v) => Math.abs(v) > 0.12)) this.gamepad = true
     let down = g.buttons.map((b) => b.pressed || b.value > 0.48)
@@ -219,7 +230,7 @@ export class Controls {
     down[15] ||= this.stick[0] > 0.55
     let playing = this.api.play()
     this.padHeld = {}
-    for (let [j, k] of [
+    for (let [j, base] of [
       'act',
       'dodge',
       'use',
@@ -237,6 +248,7 @@ export class Controls {
       'book',
       'help',
     ].entries()) {
+      const k=padAction(j,this.cfg,base)
       if (this.api.play() !== playing) break
       if (down[j] && !this.last[j]) {
         this.gamepad = true
