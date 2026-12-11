@@ -1,4 +1,5 @@
 import { items } from '../data/items.js'
+import { spellCost } from './abyss.js'
 import { contactPoint,addImpact,poiseHit } from './steel.js'
 import { dist, front, bearing, clamp, wrap } from './math.js'
 import { walk, free, sight, height } from './physics.js'
@@ -49,7 +50,7 @@ export function strike(g, mode, charge = 0) {
     heavy = mode === 'heavy',
     cost = b.cost * (heavy ? 1.5 : 1)
   if (g.cool > 0 || g.dodge > 0 || g.ride || g.stagger > 0) return
-  let price = m.mp * (g.w.hazard === 'hush' ? 2 : 1)
+  let price = spellCost(m.mp,p.corruption,g.w.hazard==='hush')
   if (magic ? p.mana < price : p.sta < cost)
     return g.msg(magic ? 'Falta maná|Need mana' : 'Sin aliento|Out of breath')
   if (magic) p.mana -= price

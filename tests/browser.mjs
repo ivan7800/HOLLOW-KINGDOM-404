@@ -319,6 +319,27 @@ try {
   })
   await p.waitForFunction(()=>!qa.v.omenRoot.visible)
   record('ambient omen spawn, visual fade and expiry (isolated QA positioning)')
+  await p.evaluate(()=>{
+    qa.go(0)
+    const g=qa.g
+    g.mobs=[];g.s.corruption=25;g.s.mana=64
+    qa.act('book')
+  })
+  await p.getByText('El abismo interior',{exact:true}).click()
+  await p.getByText('Poderes prohibidos',{exact:true}).click()
+  await p.getByText('La visión de los ausentes',{exact:true}).click()
+  await snap('12-poder-prohibido')
+  await p.getByText('Cancelar',{exact:true}).click()
+  await p.evaluate(()=>{if(qa.g.s.mana!==64||qa.g.s.corruption!==25)throw Error('cancel consumed resources')})
+  await p.getByText('La visión de los ausentes',{exact:true}).click()
+  await p.getByText('Invocar y asumir el precio',{exact:true}).click()
+  await p.waitForFunction(()=>qa.page==='play'&&qa.g.echo>0)
+  await p.evaluate(()=>{
+    const g=qa.g
+    if(g.s.corruption!==28||g.s.mana<52||g.s.mana>=54)throw Error('forbidden power cost')
+    g.s.corruption=0;g.corrupt();qa.go(0)
+  })
+  record('forbidden power journal, cancel, confirmed mana/corruption cost and active effect (QA positioning)')
   for (let i = 0; i < 12; i++) {
     await p.evaluate((n) => {
       qa.go(n)

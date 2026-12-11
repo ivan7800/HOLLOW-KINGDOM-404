@@ -1,4 +1,5 @@
 import { free,sight } from './physics.js'
+import { abyssTier } from './abyss.js'
 import { dist,front,random } from './math.js'
 
 // Ambient, non-damaging events. Their state is intentionally session-local.
@@ -44,7 +45,7 @@ export function tickOmen(g,dt){
  const o=omens[index]
  q.active={...o,x:tile.x,z:tile.z,left:o.duration}
  q.count++
- q.delay=35+q.rng()*30
+ q.delay=(35+q.rng()*30)*abyssTier(g.s.corruption).omens
  g.sound(o.sound,tile)
  g.event('omen',o.text)
 }

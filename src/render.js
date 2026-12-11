@@ -8,6 +8,7 @@ import { items } from '../data/items.js'
 import { AdaptiveResolution, renderRatio, distanceSquared, nearestLamps } from './performance.js'
 import { sceneProfile } from './visual-style.js'
 import { omenOpacity } from './omens.js'
+import { abyssTier } from './abyss.js'
 import { attackMotion,impactVertices } from './steel.js'
 function prop(f, scene, o, w) {
   let k = o.kind,
@@ -319,6 +320,9 @@ export class Renderer {
     this.sky.material.uniforms.lowPower.value = low ? 1 : 0
     this.water.material.uniforms.time.value = t
     this.water.visible = cfg.quality !== 4 || w.hazard === 'water' || w.hazard === 'tide'
+    const abyss=abyssTier(p.corruption)
+    // Stable tint, not a strobe or involuntary camera displacement.
+    sc.fog.color.setHex(w.sky).lerp(this.abyssTint??=new T.Color(0x41304d),abyss.tint)
     sc.fog.density =
       (cfg.quality === 4 ? 0.014 : 0) +
       [0.03, 0.053, 0.046, 0.034, 0.033, 0.061, 0.043, 0.046, 0.042, 0.041, 0.029, 0.051][w.id] +
@@ -361,7 +365,7 @@ export class Renderer {
       m.visible = !g.spent(o) && dist(p, o) < 41
       if (!m.visible) continue
       if (o.kind === 'cache') {
-        m.visible = g.echo > 0 || dist(p, o) < (o.val === 4 ? 3.1 : 7) + p.attrs[6] * 1.25
+        m.visible = g.echo > 0 || dist(p, o) < (o.val === 4 ? 3.1 : 7) + p.attrs[6] * 1.25 + abyss.cache
         m.rotation.y = t
         m.position.y = o.y + 0.11 * Math.sin(t * 2)
       }
