@@ -3,6 +3,7 @@ import { TAU, dist, clamp, random } from './math.js'
 import { height, cell } from './physics.js'
 import { palette, applyPaletteQuality } from './materials.js'
 import { ascensionProfile, lampPower } from './ascension-art.js'
+import { atmosphereProfile,makeAtmosphere,updateAtmosphere,flamePose } from './atmosphere.js'
 import { Forms, figure, animate, handModel } from './models.js'
 import { architecture, skyDome } from './env.js'
 import { items } from '../data/items.js'
@@ -202,7 +203,9 @@ export class Renderer {
       f = (this.f = new Forms(palette(w)))
     this.sceneStyle = sceneProfile(w.theme)
     this.ascensionStyle = ascensionProfile(w.theme)
-    sc.fog = new T.FogExp2(w.sky, 0.028)
+    this.atmosphereStyle=atmosphereProfile(w.id)
+    this.regionalHaze=new T.Color(this.atmosphereStyle[1])
+    sc.fog = new T.FogExp2(w.sky, this.atmosphereStyle[0])
     this.sky = skyDome(sc, w)
     sc.add(
       new T.HemisphereLight(
@@ -271,18 +274,7 @@ export class Renderer {
     let rng = random(700),
       points = []
     for (let i = 0; i < 2300; i++) points.push(rng() * 110 - 55, rng() * 12, rng() * 100 - 78)
-    let geo = new T.BufferGeometry()
-    geo.setAttribute('position', new T.Float32BufferAttribute(points, 3))
-    this.dust = new T.Points(
-      geo,
-      new T.PointsMaterial({
-        color: 0xffdb98,
-        size: 0.052,
-        opacity: 0.7,
-        transparent: true,
-        depthWrite: false,
-      }),
-    )
+    this.dust=makeAtmosphere(w,points,this.env.lamps)
     sc.add(this.dust)
     let water = new T.Mesh(
       new T.PlaneGeometry(230, 230),
@@ -325,33 +317,31 @@ export class Renderer {
     cam.position.set(x, this.eye + 1.63 + bob * 0.047 - g.dodge * 0.36, z)
     cam.rotation.set(p.pitch, -p.yaw, bob * 0.012, 'YXZ')
     this.sky.position.copy(cam.position)
-    this.dust.position.y = Math.sin(t * 0.42)
-    this.dust.position.x = Math.sin(t * 0.26) * 2
     const low = cfg.quality === 4 || cfg.quality === 0
-    this.dust.visible = cfg.quality !== 4
-    this.dust.geometry.setDrawRange(0, low ? 500 : cfg.quality === 1 ? 1100 : 2300)
+    updateAtmosphere(this.dust,w.id,t,cfg.quality,p.corruption,this.canvas.height*.70)
     this.sky.material.uniforms.lowPower.value = low ? 1 : 0
     this.water.material.uniforms.time.value = t
     this.water.visible = cfg.quality !== 4 || w.hazard === 'water' || w.hazard === 'tide'
     const abyss=abyssTier(p.corruption)
     // Stable tint, not a strobe or involuntary camera displacement.
-    sc.fog.color.setHex(w.sky).lerp(this.abyssTint??=new T.Color(0x41304d),abyss.tint)
+    sc.fog.color.setHex(w.sky).lerp(this.regionalHaze,.18).lerp(this.abyssTint??=new T.Color(0x41304d),abyss.tint)
+    this.dust.material.uniforms.haze.value.copy(sc.fog.color)
     sc.fog.density =
       (cfg.quality === 4 ? 0.014 : 0) +
-      [0.03, 0.053, 0.046, 0.034, 0.033, 0.061, 0.043, 0.046, 0.042, 0.041, 0.029, 0.051][w.id] +
+      this.atmosphereStyle[0] +
       p.corruption * 0.000068
     env.bridge.visible = g.r.bridge
     for (const chunk of this.chunks)chunk.visible=chunkInRange(chunk,p,cfg.quality)
     for (let a of env.flames) {
       a.p.visible = distanceSquared(a.p.position, p) < (low ? 23 : 32) ** 2
       if (!a.p.visible) continue
-      a.p.scale.y =
-        a.size *
-        (1 + 0.13 * Math.sin(t * 14 + a.p.position.x) + 0.13 * Math.sin(t * 8 + a.p.position.z))
-      a.halo.scale.setScalar(3.1 + 0.4 * Math.sin(t * 11 + a.p.position.z))
-      a.outer.rotation.z = .12 * Math.sin(t*7+a.p.position.x)
-      a.outer.rotation.y = t*.35+a.p.position.z
-      a.inner.rotation.z = .09*Math.sin(t*12+a.p.position.z)
+      const pose=flamePose(t,a.p.position.x,a.p.position.z)
+      a.p.scale.set(a.size*pose.width,a.size*pose.height,a.size*pose.width)
+      a.halo.scale.setScalar(pose.halo)
+      a.outer.rotation.z=pose.lean
+      a.outer.rotation.y=pose.twist
+      a.inner.rotation.z=-pose.lean*.6
+      a.inner.scale.y=.58*pose.core
     }
     if (!this.lampOrigin || distanceSquared(this.lampOrigin,p) > .25) {
       this.nearest = nearestLamps(env.lamps,p)
