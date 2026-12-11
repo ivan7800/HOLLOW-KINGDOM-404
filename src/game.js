@@ -1,5 +1,6 @@
 import { quest } from './quests.js'
 import { cycleOf } from './cycles.js'
+import { chronicleInit,count as recordEvent,refreshChronicle } from './chronicle.js'
 import { tutorialInit,tutorialTick,tutorialMark } from './tutorial.js'
 import { omenState,tickOmen,attractFracture } from './omens.js'
 import { recoveryRates,forbiddenPowers,forbiddenCost,forbiddenStatus,forbiddenReasons } from './abyss.js'
@@ -44,6 +45,7 @@ export const labels = {
 export class Game {
   constructor(s = initial(), event = () => {}) {
     this.s = s
+    chronicleInit(s)
     this.event = event
     this.enter(s.zone, 'load')
   }
@@ -101,7 +103,7 @@ export class Game {
     this.event('zone', id)
   }
   checkpoint() {
-    if (this.s.life > 0) this.event('save')
+    if (this.s.life > 0) {refreshChronicle(this.s);this.event('save')}
   }
   msg(txt) {
     this.event('msg', txt)
@@ -377,6 +379,7 @@ export class Game {
     this.s.mana-=forbiddenCost(this,power)
     this.s.corruption=clamp(this.s.corruption+power.corruption,0,100)
     this[power.effect]=power.seconds
+    recordEvent(this.s,'forbidden')
     this.abyssCooldown=18
     attractFracture(this)
     this.cool=Math.max(this.cool,.65)
@@ -416,6 +419,7 @@ export class Game {
     if (it.bonus) p.mana = Math.min(a.mp, p.mana + it.bonus)
     this.useDelay = 0.65
     p.bag[k]--
+    recordEvent(p,'supplies')
     riteUsed(this,it.effect)
     this.sound('magic')
     return true
