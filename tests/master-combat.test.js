@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { contactFeedback,tickContact,contactPose,firstContact } from '../src/steel.js'
 import { damage } from '../src/combat.js'
 import { Game } from '../src/game.js'
+import { bearing } from '../src/math.js'
 test('five weapon families have distinct contact recoil, heavier strikes amplify it and all effects expire',()=>{
  const g={}
  const amounts=[]
@@ -32,7 +33,7 @@ test('real parry and ordinary block produce shield recoil without camera displac
  const g=new Game(),e=g.mobs[0]
  // Place the attacker in the forward arc using the same bearing convention.
  e.x=g.s.x;e.z=g.s.z+1
- g.s.yaw=0;g.block=true;g.blockTime=0
+ g.s.yaw=bearing(g.s,e);g.block=true;g.blockTime=0
  const life=g.s.life
  damage(g,20,e)
  assert.equal(g.s.life,life)
