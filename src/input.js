@@ -23,13 +23,15 @@ export const defaults = {
   leftHand: 0,
   padDead: 18,
   padGlyph: 0,
+  keyCombat: keyboardDefaults,
+  padCombat: padDefaults,
   padSens: 50,
   haptics: 0,
   adaptive: 0,
   targetFps: 60,
 }
 export function config() {
-  let c = { ...defaults }
+  let c = { ...defaults,keyCombat:[...keyboardDefaults],padCombat:[...padDefaults] }
   try {
     let v = JSON.parse(localStorage.getItem('hk404.config'))
     const ranges = {
@@ -52,6 +54,7 @@ export function config() {
       music: [0, 100],
     }
     for (let k of Object.keys(c)) {
+      if(k==='keyCombat'||k==='padCombat')continue
       let [a, b] = ranges[k] || [0, 1]
       if (Number.isInteger(v[k]) && v[k] >= a && v[k] <= b) c[k] = v[k]
     }
