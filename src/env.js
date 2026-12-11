@@ -14,6 +14,7 @@ export function architecture(f, scene, w) {
     bridge = new T.Group(),
     lamps = []
   const dressing=planDressing(w)
+  let dressedEdges=0
   let part = (...v) => f.part(root, ...v),
     box = (key, ...v) => part('box', key, ...v)
   const pad = (x, y, z, r) => part('plane', 'ao', x, y + 0.022, z, r, r, 1, 0, 0, -Math.PI / 2)
@@ -166,7 +167,7 @@ export function architecture(f, scene, w) {
         (type === 'start' && b === 1) ||
         (type === 'arena' && b === -1)
       const site=dressing.get(edgeKey(k,a,b))
-      if(site)dressEdge(f,root,w,site,full)
+      if(site){dressEdge(f,root,w,site,full);dressedEdges++}
       let h = full ? 6.8 : type === 'bridge' ? 0.59 : 0.46 + seed() * 0.54
       box('stone', X, y + h / 2 - 0.15, Z, 2.98, h + 0.3, 0.49, 0, A)
       box('pale', X, y + h - 0.14, Z, 3, 0.19, 0.62, 0, A)
@@ -291,7 +292,7 @@ export function architecture(f, scene, w) {
   supportAnnex(f,root,w)
   f.bake(root, scene)
   scene.add(bridge)
-  return { flames, bridge, lamps }
+  return { flames, bridge, lamps, dressing, dressedEdges }
 }
 export function skyDome(scene, w) {
   const color = new T.Color(w.sky)
