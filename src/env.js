@@ -127,7 +127,7 @@ export function architecture(f, scene, w) {
       }
     } else box('floor', x, y - 0.38, z, U + 0.006, 0.76, U + 0.006)
     let enclosed =
-      ['tunnel', 'secret', 'veil', 'crypt'].includes(type) ||
+      ['tunnel', 'secret', 'veil', 'crypt','secret-passage','secret-chamber'].includes(type) ||
       (['crypts', 'mine', 'library', 'palace'].includes(w.theme) && type !== 'arena')
     if (enclosed) box('dark', x, y + 6.5, z, U + 0.02, 0.52, U + 0.02)
     if (!sloped && seed() < 0.31 && type !== 'bridge') {

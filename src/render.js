@@ -51,6 +51,19 @@ function prop(f, scene, o, w) {
     box('gold', 0, 0.54, 0.44, 0.21, 0.29, 0.078)
     a('gem', 'fire', 0, 1.24, 0, 0.1, 0.22, 0.1)
     glow('halo', 1.18, 1.42)
+  } else if (k === 'secretDoor') {
+    p.rotation.y=o.axis==='x'?Math.PI/2:0
+    box('dark',0,3.2,0,2.60,6.4,.48)
+    a('ring','bronze',0,1.85,.27,1.48,1.48,.65)
+    a('ring','violet',0,1.85,-.27,1.48,1.48,.65)
+    a('gem','violet',0,1.85,.29,.26,.65,.16)
+    a('gem','violet',0,1.85,-.29,.26,.65,.16)
+  } else if (k === 'relic') {
+    a('post','pale',0,.35,0,1.05,.70,1.05)
+    a('bowl','bronze',0,.82,0,.92,.35,.92)
+    a('gem','violet',0,1.37,0,.54,.88,.54)
+    a('ring','gold',0,1.37,0,1.1,1.1,.6)
+    glow('aura',1.38,2.3)
   } else if (k === 'rite') {
     a('post','dark',0,.26,0,.94,.52,.94)
     a('post','pale',0,.70,0,.52,.92,.52)
