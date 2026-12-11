@@ -64,3 +64,14 @@ test('save decoder rejects non-string and malformed envelopes', () => {
     assert.throws(() => decode(raw), /version/)
   }
 })
+
+test('quota failure during primary write preserves readable campaign and other slots',()=>{
+ const s=initial(),db=new Map(),storage={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)}
+ save(s,0,storage);save(s,1,storage)
+ const primary=db.get(key(0)),manual=db.get(key(1))
+ const full={...storage,setItem(k,v){if(k===key(0))throw Error('quota');db.set(k,v)}}
+ assert.throws(()=>save({...s,coins:s.coins+1},0,full),/quota/)
+ assert.equal(db.get(key(0)),primary);assert.equal(db.get(key(1)),manual)
+ assert.deepEqual(load(0,storage).s,s)
+ assert.equal(db.get(key(0)+'.bak'),primary)
+})
