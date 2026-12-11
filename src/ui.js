@@ -7,6 +7,7 @@ import { traces, passage } from './discovery.js'
 import { inventoryOrders,inventoryGrades,itemGrade,inventoryList,compareGear } from './inventory.js'
 import { itemIllustration } from './item-art.js'
 import { expeditionReward } from './expedition.js'
+import { inscriptionEntry } from './inscriptions.js'
 import { condition } from './quests.js'
 import { vows } from '../data/people.js'
 import { merchandise, buy, sell, upgrade, craft } from './economy.js'
@@ -167,6 +168,7 @@ function event(k, v) {
   if (k === 'npc') npc(v)
   if (k === 'rest') altar()
   if (k === 'read') read(v)
+  if(k==='inscription')showInscription(v,play)
   if (k === 'loot') detail(v, play)
   if (k === 'trace') {
     let t = traces(g.s, g.s.zone)
@@ -814,6 +816,16 @@ function expeditionJournal(){
  })
  panel('expeditions',tr('Lugares olvidados|Forgotten landmarks'),rows,{wide:true,back:book,label:found+' / 12',text:'<p>'+tr('Explora hasta el extremo de cada anexo regional para reclamar una recompensa única por campaña. Los lugares no descubiertos permanecen ocultos.|Explore to the end of each regional annex to claim a one-time reward per campaign. Undiscovered landmarks remain hidden.')+'</p>'})
 }
+function showInscription(entry,back){
+ panel('inscription',tr(entry.title),[],{back,text:'<p>'+tr(entry.text)+'</p>',label:entry.first?'+'+entry.reward+' XP':tr('Huella del pasado|Trace of the past')})
+}
+function inscriptionJournal(){
+ const found=regions.filter((_,id)=>g.s.zones[id]?.inscriptionRead).length
+ panel('inscriptions',tr('Huellas del pasado|Traces of the past'),regions.map((r,id)=>{
+  const seen=!!g.s.zones[id]?.inscriptionRead,entry=inscriptionEntry(id)
+  return [tr(r[0]),()=>showInscription(entry,inscriptionJournal),seen?tr(entry.title):tr('Sin descubrir|Undiscovered'),!seen]
+ }),{back:book,wide:true,label:found+' / 12',text:'<p>'+tr('Examina los restos del reino cuando no haya peligro. Las huellas descubiertas se conservan durante esta campaña.|Examine the remains of the kingdom when safe. Discovered traces are retained during this campaign.')+'</p>'})
+}
 function book() {
   let rows = g.s.codex.map((i) => [
     tr(regions[i >> 1][0]) + ' · ' + (i % 2 ? 'II' : 'I'),
@@ -823,6 +835,7 @@ function book() {
     [tr('Los ausentes · Vestigios|The absent · Vestiges'), memories],
     [tr('Crónica de Vaelthar|Chronicle of Vaelthar'),chronicleJournal],
     [tr('Lugares olvidados|Forgotten landmarks'),expeditionJournal],
+    [tr('Huellas del pasado|Traces of the past'),inscriptionJournal],
     [tr('Encargos|Quests'), quests],
     [tr('Ritos regionales|Regional rites'), ritualJournal],
     [tr('El abismo interior|The abyss within'), abyssJournal],
@@ -1268,6 +1281,7 @@ function updateHUD(now) {
       (pad ? padKey('act') : touch ? tr('Usar|Use') : 'E') +
       '</kbd> &nbsp; ' +
       tr(labels[near.kind]) +
+      (near.kind==='inscription'?' · '+tr(g.r.inscriptionRead?'Ya examinada|Already examined':'Nueva|New'): '')+
       (near.kind === 'rune' ? ' ' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][near.val] : near.kind==='rite' ? ' · '+tr(rites[w.id][0])+' · '+riteStatus(g) : '')
     : ''
   $('msg').textContent = now < resumeAt ? toast : now < until ? note : g.r.rite===1&&nearRite(g) ? tr('Rito|Rite')+' '+riteStatus(g)+riteCompass(g,cfg.en) : ''
