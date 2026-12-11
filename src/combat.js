@@ -1,15 +1,17 @@
 import { items } from '../data/items.js'
 import { spellCost } from './abyss.js'
 import { staminaCost } from './mastery.js'
+import { cycleScale,cycleOf } from './cycles.js'
 import { contactPoint,addImpact,poiseHit,contactFeedback,firstContact } from './steel.js'
 import { dist, front, bearing, clamp, wrap } from './math.js'
 import { walk, free, sight, height } from './physics.js'
 import { stats, xp, grant } from './rpg.js'
 import { foes, bosses } from '../data/foes.js'
-export function spawn(q, id, zone) {
+export function spawn(q, id, zone, cycle=0) {
   let def = (q.boss ? bosses : foes)[q.n] || foes[0]
   let [name, shape, stance, move, el, reach, tell, second] = def
-  let max = (q.boss ? 164 : 42) + zone * (q.boss ? 28 : 6) + shape * 3
+  const scaling=cycleScale(cycle)
+  let max = Math.round(((q.boss ? 164 : 42) + zone * (q.boss ? 28 : 6) + shape * 3)*scaling.health)
   return {
     ...q,
     id,
@@ -22,6 +24,7 @@ export function spawn(q, id, zone) {
     tell,
     second,
     max,
+    damageScale:scaling.damage,
     hp: max,
     home: { ...q },
     yaw: Math.PI,
@@ -152,14 +155,15 @@ export function hurt(g, e, n, el, hard = false) {
     e.state = 'dead'
     g.r.dead.push(e.id)
     let s = g.s
-    xp(s, e.boss ? 118 : 26)
-    s.coins += e.boss ? 45 : 7
+    const reward=cycleScale(cycleOf(s)).reward
+    xp(s, Math.round((e.boss ? 118 : 26)*reward))
+    s.coins += Math.round((e.boss ? 45 : 7)*reward)
     grant(s, 'i2')
     let code = e.n + (e.boss ? 40 : 0)
     if (!s.seen.includes(code)) s.seen.push(code)
     if (e.boss === 1) g.r.boss = true
     if (e.boss === 2) g.r.side = true
-    g.msg(e.boss ? 'El sello ha cedido|The seal is broken' : '+7 ◈  ·  +26 XP')
+    g.msg(e.boss ? 'El sello ha cedido|The seal is broken' : '+'+Math.round(7*reward)+' ◈  ·  +'+Math.round(26*reward)+' XP')
     if (e.boss) g.checkpoint()
   } else {
     let a = bearing(g.s, e)

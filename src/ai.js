@@ -46,7 +46,7 @@ export function think(g, e, dt) {
     e.timer -= dt
     if (e.timer > 0) return
     let move = e.action,
-      power = (e.boss ? 22 : 13) + g.w.id * 1.8 + e.phase * 2
+      power = ((e.boss ? 22 : 13) + g.w.id * 1.8 + e.phase * 2)*(e.damageScale??1)
     if (['bolt', 'fan', 'venom', 'spiral', 'orb', 'wave', 'cross'].includes(move)) {
       let n = { bolt: 1, fan: 3, venom: 2, spiral: 9, orb: 1, wave: 5, cross: 4 }[move]
       for (let i = 0; i < n; i++)

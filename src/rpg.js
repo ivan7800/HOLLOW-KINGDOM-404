@@ -4,6 +4,8 @@ import { clamp } from './math.js'
 import { weaponMastery,spellMastery } from './mastery.js'
 export function initial() {
   return {
+    ngCycle: 0,
+    cycleComplete: false,
     zone: 0,
     x: 0,
     z: 11,
@@ -147,6 +149,9 @@ export function valid(s) {
       !num(s.corruption, 0, 100)
     )
       return false
+    if(Object.hasOwn(s,'ngCycle')&&(!int(s.ngCycle,2)||typeof s.cycleComplete!=='boolean'))return false
+    if(Object.hasOwn(s,'cycleComplete')&&(!Object.hasOwn(s,'ngCycle')||typeof s.cycleComplete!=='boolean'))return false
+    if(s.cycleComplete&&(!s.zones?.[11]?.boss||!s.ends?.length))return false
     if (!arr(s.attrs, 9999) || s.attrs.length !== 7 || !Array.isArray(s.gear) || s.gear.length !== 6)
       return false
     if (
