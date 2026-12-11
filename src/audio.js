@@ -1,4 +1,4 @@
-import { regionScores,scoreState,scoreStep,audioPosition,ambienceEvent } from './score.js'
+import { regionScores,scoreState,scoreStep,audioPosition,ambienceEvent,classicTitleStep } from './score.js'
 export class Sound {
   constructor(config) {
     this.config = config
@@ -40,6 +40,7 @@ export class Sound {
     this.air = this.noise(3, 210, 0.075, 0, true)
     this.musicBus.gain.value=0
     this.vol()
+    return c.resume().catch(()=>{})
   }
   vol() {
     if (!this.c) return
@@ -130,10 +131,10 @@ export class Sound {
       this.noise(0.19, 180, 0.39 * vol, pan)
     }
   }
-  tone(freq,duration,volume,cutoff,type='sine',attack=.12,track=false){
+  tone(freq,duration,volume,cutoff,type='sine',attack=.12,track=false,q=1.2){
     if(!this.c||this.voices.size>=24||!Number.isFinite(freq))return
     const c=this.c,now=c.currentTime,o=c.createOscillator(),v=c.createGain(),b=c.createBiquadFilter()
-    o.type=type;o.frequency.value=freq;b.frequency.value=cutoff;b.Q.value=1.2
+    o.type=type;o.frequency.value=freq;b.frequency.value=cutoff;b.Q.value=q
     v.gain.setValueAtTime(.0001,now)
     v.gain.linearRampToValueAtTime(volume,now+Math.min(attack,duration*.3))
     v.gain.exponentialRampToValueAtTime(.0001,now+duration)
@@ -181,6 +182,12 @@ export class Sound {
       this.fxTime=now+5+Math.random()*7
     }
     if(mode==='pause'||g?.ride||this.next>now)return
+    if(mode==='title'){
+      const step=classicTitleStep(this.index++)
+      this.next=now+step.interval
+      for(const voice of step.voices)this.tone(step.note*voice.ratio,step.duration,voice.volume,step.cutoff,voice.type,step.attack,true,step.q)
+      return
+    }
     const step=scoreStep(zone,mode,this.index++,s?.corruption||0)
     this.next=now+step.duration
     if(step.rest)return
