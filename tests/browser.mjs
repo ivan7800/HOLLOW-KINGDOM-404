@@ -279,6 +279,8 @@ try {
       })
       if(!stoneMeshes||!staticStone)throw Error('detail/architecture material isolation')
       if(v.chunks.length!==v.scene.children.filter(node=>node.isInstancedMesh).length||v.chunks.some(node=>node.matrixAutoUpdate))throw Error('static chunk cache contract')
+      if(v.dust.visible!==(q!==4)||v.dust.geometry.drawRange.count!==(q===4?0:2300)||!v.dust.material.isShaderMaterial)throw Error('live atmosphere quality profile')
+      if(v.dust.geometry.attributes.ember.count!==v.dust.geometry.attributes.position.count)throw Error('ember batch attributes')
       gl.finish()
       let now = performance.now(),
         f = v.frames
@@ -293,6 +295,7 @@ try {
         geometries: v.renderer.info.memory.geometries,
         textures: v.renderer.info.memory.textures,
         actor_models: v.actors.size,
+        atmosphere_points:v.dust.geometry.drawRange.count,
         adapter: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unknown',
         internal: [gl.drawingBufferWidth, gl.drawingBufferHeight],
         frames: v.frames - f,
