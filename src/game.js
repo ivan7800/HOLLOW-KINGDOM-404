@@ -1,4 +1,5 @@
 import { quest } from './quests.js'
+import { omenState,tickOmen } from './omens.js'
 import { hazards } from './hazards.js'
 import { rites, riteState, riteReady, updateRite, riteUsed, riteLift } from './rites.js'
 import { prize } from './economy.js'
@@ -59,6 +60,7 @@ export class Game {
     this.danger = false
     this.weather = 0
     this.riteState = riteState()
+    this.omen = omenState(id)
     this.elapsed = 0
     this.walked = 0
     this.moving = false
@@ -504,6 +506,7 @@ export class Game {
         this.trapDelay = 2
         damage(this, 14, null, 4)
       }
+    tickOmen(this,dt)
     if (p.life <= 0) this.event('dead')
   }
 }
