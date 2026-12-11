@@ -227,6 +227,36 @@ try {
     qa.cfg.scale = 100
     qa.v.resize()
   })
+  // QA positioning only: check the real monument interaction and journal UI.
+  await p.evaluate(() => {
+    qa.go(0)
+    const g=qa.g
+    Object.assign(g.s,{x:g.w.rite.x,z:g.w.rite.z})
+    if(g.nearby()?.kind!=='rite')throw Error('rite focus')
+    qa.act('act')
+    if(g.r.rite!==1||qa.page!=='read')throw Error('rite discovery')
+  })
+  await p.getByText('Revela el muro falso de poniente y vuelve al monumento.',{exact:true}).waitFor()
+  await snap('08-rito')
+  await p.evaluate(() => {
+    tap(1)
+    const g=qa.g,m=g.w.objects.find(o=>o.kind==='mist')
+    Object.assign(g.s,{x:m.x+2.2,z:m.z})
+    g.interact(m)
+    Object.assign(g.s,{x:g.w.rite.x,z:g.w.rite.z})
+    const coins=g.s.coins
+    qa.act('act')
+    if(g.r.rite!==2||g.s.coins!==coins+12)throw Error('rite reward')
+    qa.act('act')
+    if(g.s.coins!==coins+12)throw Error('duplicate rite reward')
+    qa.act('book')
+  })
+  await p.getByText('Ritos regionales',{exact:true}).click()
+  await p.getByText('El muro que recuerda',{exact:true}).waitFor()
+  await snap('09-ritos-diario')
+  await p.evaluate(() => {tap(1);tap(1)})
+  await wait(()=>qa.page==='play')
+  record('optional rite discovery, hint, secret wall, one-time reward and journal (QA positioning)')
   for (let i = 0; i < 12; i++) {
     await p.evaluate((n) => {
       qa.go(n)

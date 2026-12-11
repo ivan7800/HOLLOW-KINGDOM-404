@@ -51,6 +51,13 @@ function prop(f, scene, o, w) {
     box('gold', 0, 0.54, 0.44, 0.21, 0.29, 0.078)
     a('gem', 'fire', 0, 1.24, 0, 0.1, 0.22, 0.1)
     glow('halo', 1.18, 1.42)
+  } else if (k === 'rite') {
+    a('post','dark',0,.26,0,.94,.52,.94)
+    a('post','pale',0,.70,0,.52,.92,.52)
+    a('ring','gold',0,1.34,0,.91,.91,.48)
+    a('gem','violet',0,1.35,0,.30,.62,.30)
+    a('ring','bronze',0,.06,0,1.50,1.50,.52,0,0,1.57)
+    glow('aura',1.34,1.75)
   } else if (k === 'trap') {
     a('ring', 'red', 0, 0.048, 0, 1.68, 1.68, 0.84, 0, 0, 1.57)
     for (let i = 0; i < 7; i++)
@@ -328,6 +335,10 @@ export class Renderer {
         if (ride && o === ride.to) m.position.set(x, y, z)
       }
       if (o.kind === 'rune') m.rotation.y = t * 0.8
+      if(o.kind==='rite') {
+        m.rotation.y=t*.27
+        m.children[3].material=f.mat[g.r.rite===2?'light':'violet']
+      }
     }
     for (let e of g.mobs) {
       let m = this.actors.get(e)

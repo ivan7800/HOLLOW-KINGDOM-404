@@ -35,6 +35,8 @@ jobs:
             qa/screens/04-custodio.jpg
             qa/screens/05-muerte.jpg
             qa/screens/07-desenlace.jpg
+            qa/screens/08-rito.jpg
+            qa/screens/09-ritos-diario.jpg
             qa/screens/region-*.jpg
             qa/browser.json
             qa/portable.json

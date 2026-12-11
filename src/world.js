@@ -1,5 +1,6 @@
 import { regions } from '../data/regions.js'
 import { U, cell, loc, height } from './physics.js'
+import { riteSite } from './rites.js'
 export function world(id) {
   const [name, sky, glow, stone, theme, [a, c, d, e], solution, clue, story, hazard] = regions[id]
   const tiles = new Map(),
@@ -125,8 +126,11 @@ export function world(id) {
   if (id === 11) enemy(e, 1, -1, 39)
   enemy(B, 0, 0, id, 1)
   enemy(J, 0, 0, id < 8 ? id + 12 : (id + 25) % 40, id < 8 ? 2 : 0)
+  const site=riteSite(tiles,solid,objects,spawns)
+  const rite=put('rite',[site.x/U,site.z/U],0,0,id)
   return {
     id,
+    rite,
     name,
     sky,
     stone,

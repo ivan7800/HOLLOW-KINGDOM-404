@@ -12,6 +12,7 @@ import { save, load, encode, decode } from './save.js'
 import { bi, dist, front, bearing, wrap, clamp } from './math.js'
 import { waypoint, path, sight, cell, U } from './physics.js'
 import { Controls, config } from './input.js'
+import { rites, riteStatus, nearRite, riteCompass } from './rites.js'
 import { Sound } from './audio.js'
 import { Renderer } from './render.js'
 const $ = (id) => document.getElementById(id),
@@ -698,6 +699,7 @@ function book() {
   rows.unshift(
     [tr('Los ausentes · Vestigios|The absent · Vestiges'), memories],
     [tr('Encargos|Quests'), quests],
+    [tr('Ritos regionales|Regional rites'), ritualJournal],
     [tr('Bestiario|Bestiary'), bestiary],
   )
   panel('book', tr('Diario de piedra|Stone journal'), rows, {
@@ -711,6 +713,14 @@ function book() {
       ) +
       '</small>',
   })
+}
+function ritualJournal() {
+  const known=Object.keys(g.s.zones).map(Number).filter(n=>g.s.zones[n].rite>0)
+  const done=known.filter(n=>g.s.zones[n].rite===2).length
+  panel('rites',tr('Ritos regionales|Regional rites'),known.map(n=>[
+    tr(rites[n][0]),()=>read(rites[n][1],ritualJournal),
+    g.s.zones[n].rite===2?'◆':n===g.w.id?riteStatus(g):'◇'
+  ]),{back:book,label:done+' / 12',text:'<p>'+tr('Descubre los monumentos. Sus ritos son opcionales y conceden monedas y experiencia. El progreso de acción se reinicia al abandonar la región; los logros permanentes se conservan.|Discover the monuments. Rites are optional and award coins and experience. Action progress resets when leaving the region; permanent accomplishments remain.')+'</p>'})
 }
 function quests() {
   let s = g.s
@@ -755,7 +765,7 @@ function map() {
     text:
       '<canvas id="map" width="1200" height="640"></canvas><small>' +
       tr(
-        '▲ Tú &nbsp; ◆ Objetivo &nbsp; ◇ Hallazgo &nbsp; · &nbsp; G para alternar guía|▲ You &nbsp; ◆ Goal &nbsp; ◇ Discovery &nbsp; · &nbsp; G toggles guidance',
+        '▲ Tú &nbsp; ◆ Objetivo &nbsp; ◇ Hallazgo &nbsp; ◆ Violeta: rito · Verde: completo|▲ You &nbsp; ◆ Goal &nbsp; ◇ Discovery &nbsp; ◆ Violet: rite · Green: complete',
       ) +
       '</small>',
   })
@@ -782,7 +792,7 @@ function map() {
     c.save()
     c.translate(o.x / U, o.z / U)
     c.rotate(0.785)
-    c.fillStyle = o === goal ? '#ffd385' : '#8fdacd'
+    c.fillStyle = o === goal ? '#ffd385' : o.kind==='rite' ? (g.r.rite===2?'#9bd18a':'#d6a5ff') : '#8fdacd'
     c.fillRect(-0.35, -0.35, 0.7, 0.7)
     c.restore()
   }
@@ -1070,9 +1080,9 @@ function updateHUD(now) {
       (pad ? 'A' : touch ? tr('Usar|Use') : 'E') +
       '</kbd> &nbsp; ' +
       tr(labels[near.kind]) +
-      (near.kind === 'rune' ? ' ' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][near.val] : '')
+      (near.kind === 'rune' ? ' ' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][near.val] : near.kind==='rite' ? ' · '+tr(rites[w.id][0])+' · '+riteStatus(g) : '')
     : ''
-  $('msg').textContent = now < resumeAt ? toast : now < until ? note : ''
+  $('msg').textContent = now < resumeAt ? toast : now < until ? note : g.r.rite===1&&nearRite(g) ? tr('Rito|Rite')+' '+riteStatus(g)+riteCompass(g,cfg.en) : ''
   $('reticle').textContent = g.hit ? '✧' : g.charge ? '◆' : g.block ? '◉' : '◇'
   $('quick').innerHTML =
     '<kbd>' +
