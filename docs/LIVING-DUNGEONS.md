@@ -9,3 +9,5 @@ PR #4 merged after 53/53 unit tests, browser and portable checks (48737527961). 
 CI 48739146242 failed at the legacy last-object rite assertion in tools/validate.mjs (35 vs 37). Updated the invariant to assert the exact append-only order rite → door → relic; no original ID changed. Relic collection also requires unobstructed line of sight. Revalidation pending.
 
 Browser QA now checks the updated journal row, temporarily closes the chamber's collision cell to test the barrier, traverses the actual corridor with Game.tick, checks relic focus/reward once and walks back to its entrance. Combat is removed only in this QA scenario; screenshots retained as 10-camara.jpg. Pending CI; not a human playthrough.
+
+CI 48743453301: 55/55 unit tests, build and actual browser chamber collision/traversal/relic/exit checks passed. Subsequent region screenshot exceeded 18 s in SwiftShader; remaining checks were not executed. Separate mandatory screenshot timeout of 60 s and explicit capture names; upload partial evidence even on failure. No runtime or performance acceptance inferred. Revalidation pending.

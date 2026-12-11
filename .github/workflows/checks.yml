@@ -24,6 +24,7 @@ jobs:
       - run: npm run qa
       - run: npm run test:portable
       - name: Retain fresh visual QA evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: hollow-kingdom-visual-qa
@@ -42,4 +43,4 @@ jobs:
             qa/browser.json
             qa/portable.json
           retention-days: 7
-          if-no-files-found: error
+          if-no-files-found: warn

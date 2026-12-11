@@ -47,7 +47,9 @@ const snap = async (name) => {
       () => Number(getComputedStyle(document.querySelector('.panel')).opacity) > 0.98,
     )
   }
-  await p.screenshot({ path: 'qa/screens/' + name + '.jpg', quality: 91 })
+  console.log('CAPTURE ' + name)
+  // Software WebGL may stall under shared CI load; capture remains mandatory.
+  await p.screenshot({ path: 'qa/screens/' + name + '.jpg', quality: 91, timeout: 60000 })
 }
 const wait = (state) => p.waitForFunction(state)
 const press = async (key) => {
