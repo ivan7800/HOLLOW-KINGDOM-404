@@ -1,4 +1,5 @@
 import { quest } from './quests.js'
+import { cycleOf } from './cycles.js'
 import { tutorialInit,tutorialTick,tutorialMark } from './tutorial.js'
 import { omenState,tickOmen,attractFracture } from './omens.js'
 import { recoveryRates,forbiddenPowers,forbiddenCost,forbiddenStatus,forbiddenReasons } from './abyss.js'
@@ -56,7 +57,7 @@ export class Game {
       let back = how === 'back'
       Object.assign(s, { x: 0, z: back ? -63 : 11, yaw: back ? Math.PI : 0, pitch: 0 })
     }
-    this.mobs = this.w.spawns.map((q, i) => spawn(q, i, id)).filter((e) => !this.r.dead.includes(e.id))
+    this.mobs = this.w.spawns.map((q, i) => spawn(q, i, id, cycleOf(s))).filter((e) => !this.r.dead.includes(e.id))
     this.bolts = []
     this.fields = []
     this.attack = null
@@ -336,7 +337,7 @@ export class Game {
     if (p.corruption >= 35) r.veil = true
     sync(w, r, p)
     if (p.corruption >= 60 && !this.mobs.some((m) => m.id === 90) && !r.dead.includes(90))
-      this.mobs.push(spawn({ ...loc(...w.H), n: 4, boss: 0 }, 90, w.id))
+      this.mobs.push(spawn({ ...loc(...w.H), n: 4, boss: 0 }, 90, w.id, cycleOf(p)))
   }
   quest(id) {
     quest(this, id)
@@ -354,6 +355,8 @@ export class Game {
   finish(i) {
     if (!this.r.boss || this.w.id !== regions.length - 1 || !this.ends()[i] || !endings[i]) return false
     if (!this.s.ends.includes(i)) this.s.ends.push(i)
+    this.s.ngCycle=cycleOf(this.s)
+    this.s.cycleComplete=true
     this.checkpoint()
     this.event('ending', i)
     return true
