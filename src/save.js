@@ -23,6 +23,8 @@ function hash(s) {
 export function encode(s) {
   if (!valid(s)) throw Error('state')
   let data = JSON.stringify(s)
+  if(data.length>MAX_SAVE_LENGTH)throw Error('size')
+  parseSave(data)
   const raw = JSON.stringify({ version: 2, date: Date.now(), data, checksum: hash(data) })
   if (raw.length > MAX_SAVE_LENGTH) throw Error('size')
   return raw
