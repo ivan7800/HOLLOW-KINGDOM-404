@@ -106,6 +106,7 @@ export function start() {
       menu,
       pad: () => controls.pad(),
       controls,
+      sound,
     }
 }
 function apply() {
@@ -149,7 +150,7 @@ function event(k, v) {
       resumeAt = performance.now() + 810
     }
   }
-  if (k === 'dead') dead()
+  if (k === 'dead') {sound.cue('death');dead()}
   if (k === 'stone') stone()
   if (k === 'npc') npc(v)
   if (k === 'rest') altar()
@@ -171,7 +172,7 @@ function event(k, v) {
     )
   }
   if (k === 'end') end()
-  if (k === 'ending') ending(v)
+  if (k === 'ending') {sound.cue('ending');ending(v)}
 }
 function game(s) {
   try {

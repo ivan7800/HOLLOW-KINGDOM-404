@@ -65,7 +65,7 @@ export function think(g, e, dt) {
       g.fields.push({ x: e.aim.x, z: e.aim.z, t: 1.35, el: e.el, power, r: 2.45 })
     } else {
       if (move === 'pounce' || move === 'rush')
-        walk(g.w, e, Math.sin(e.yaw) * Math.max(0,Math.min(d - 0.5, 2)), -Math.cos(e.yaw) * Math.min(d - 0.5, 2))
+        walk(g.w, e, Math.sin(e.yaw) * Math.max(0,Math.min(d - 0.5, 2)), -Math.cos(e.yaw) * Math.max(0,Math.min(d - 0.5, 2)))
       if (
         dist(e, p) < (move === 'quake' ? 5 : move === 'sweep' ? 3.6 : Math.min(3.6, e.reach) + 0.25) &&
         front(e, p, move === 'quake' ? 3.2 : move === 'sweep' ? 2 : 0.89) &&
@@ -109,6 +109,7 @@ export function think(g, e, dt) {
       e.count++
       g.cadence = 0.38
       g.sound('warn', e)
+      if(!e.boss){const voice=['chant','hound','chant','sentinel','wings','hound','chant','wings'][e.shape];if(voice)g.sound(voice,e)}
       return
     }
     if ((style === 'kite' && d < 5) || (style === 'timid' && e.hp < e.max * 0.4 && d < 6))

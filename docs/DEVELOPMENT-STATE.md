@@ -17,3 +17,5 @@ Base: 10d7f5dc5572181090c4242a2809ccc9b4bc5ad3 (v0.9.0). Rama activa: abyssal/se
 - PR #8 fusionado 61b5efd tras CI 48757473691 (67/67; campaña automatizada y navegador/portátil); Steel & Blood publicado. Fase 7 The Cosmic Abyss: cinco niveles con recuperación, coste, presagios, alcance de vestigios, niebla y diario. CI pendiente; equilibrio humano, poderes activos y decisiones narrativas adicionales pendientes.
 
 - Cosmic Abyss II: poderes activos desde diario, coste persistente, cancelación, umbrales, tiempo de recuperación y pruebas. CI conjunta pendiente; primera entrega verify superado. No declarar balance humano ni nuevos caminos narrativos.
+
+- PR #9 fusionado b063a9f tras CI 48766519910 (72/72; campaña, poderes prohibidos en navegador, portátil). Bestiary publicado. Voices of the Dead I: 12 motivos regionales originales, combate/jefe, ambientación, señales, audio posicional y límites de voces. CI y escucha humana pendientes.
