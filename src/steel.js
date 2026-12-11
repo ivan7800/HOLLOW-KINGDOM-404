@@ -63,3 +63,34 @@ export function recoverPoise(e,dt){
  e.poiseDelay=Math.max(0,(e.poiseDelay||0)-dt)
  if(!e.poiseDelay)e.poise=Math.max(0,(e.poise||0)-dt*28)
 }
+
+// Contact feedback is a transient presentation state, never part of save data.
+// Different families have different recoil weight without changing damage/cooldowns.
+const weights=Object.freeze([.72,1.30,.42,.90,.58])
+export function contactFeedback(g,style,kind,heavy=false){
+ const w=weights[style]??weights[0]
+ const amount=(kind==='wall'?1.1:kind==='parry'?1.15:kind==='guard'?.85:1)*w*(heavy?1.18:1)
+ const duration=kind==='wall'?.23:kind==='parry'?.21:kind==='guard'?.18:.16
+ g.contactFx={kind,amount,duration,left:duration}
+}
+export function tickContact(g,dt){
+ if(g.contactFx){
+  g.contactFx.left=Math.max(0,g.contactFx.left-dt)
+  if(!g.contactFx.left)g.contactFx=null
+ }
+}
+export function contactPose(fx){
+ if(!fx||fx.left<=0)return {recoil:0,shield:0}
+ const t=Math.max(0,Math.min(1,fx.left/fx.duration))
+ const v=fx.amount*t*t
+ return {recoil:fx.kind==='guard'||fx.kind==='parry'?0:v,shield:fx.kind==='guard'||fx.kind==='parry'?v:0}
+}
+// Return the first blocked point on a segment, not the enemy beyond the wall.
+export function firstContact(w,a,b,isFree){
+ const distance=Math.hypot(b.x-a.x,b.z-a.z),n=Math.ceil(distance/.16)
+ for(let i=1;i<=n;i++){
+  const t=i/n,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t
+  if(!isFree(w,x,z,.04))return {x,z}
+ }
+ return null
+}
