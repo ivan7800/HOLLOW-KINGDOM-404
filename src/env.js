@@ -5,6 +5,7 @@ import { random, TAU } from './math.js'
 import { U, cell, height } from './physics.js'
 import { figure } from './models.js'
 import { archHeight } from './visual-style.js'
+import { architectureProfile,archSection,towerProfile,regionalSeal } from './regional-architecture.js'
 export function architecture(f, scene, w) {
   const seed = random(1301 + w.id),
     root = new T.Group(),
@@ -30,6 +31,8 @@ export function architecture(f, scene, w) {
     let p = f.group(root, x, y, z)
     p.rotation.y = angle
     let a = (...v) => f.part(p, ...v)
+    const profile=architectureProfile(w.theme)
+    const crown=archHeight(w.theme,wide,h,1)
     for (let s of [-1, 1]) {
       let k = s * wide
       post(x + k * Math.cos(angle), y, z - k * Math.sin(angle), h, 1.14)
@@ -38,13 +41,13 @@ export function architecture(f, scene, w) {
       for (let j = 0; j < 8; j++) {
         let t = j / 8,
           u = (j + 1) / 8,
-          X = (n) => s * wide * Math.cos(n * 1.57),
-          Y = (n) => archHeight(w.theme,wide,h,n)
+          X = (n) => s * wide * archSection(w.theme,n).x,
+          Y = (n) => h+(crown-h)*archSection(w.theme,n).y
         let dx = X(u) - X(t),
           dy = Y(u) - Y(t)
         a(
           'box',
-          j % 4 ? 'stone' : 'pale',
+          j % 4 ? profile[2] : 'pale',
           X(t) + dx / 2,
           Y(t) + dy / 2,
           0,
@@ -70,12 +73,9 @@ export function architecture(f, scene, w) {
         a('box', 'gold', k, h + 0.04, 0.67, 1.45, 0.065, 0.08)
       }
     }
-    const crown=archHeight(w.theme,wide,h,1)
     const sealY=h+(crown-h)*.70
     a('gem', 'gold', 0, crown, .12, .45, 1.1, .88)
-    a('ring', 'gold', 0, sealY, .07, wide*.66, wide*.66,.41)
-    for (let s of [-1,1])
-      a('box','bronze',s*wide*.13,sealY,.05,.05,wide*.72,.064,s*.69)
+    regionalSeal(a,w.theme,sealY,wide)
   }
   function torch(x, y, z, size = 1) {
     part('post', 'dark', x, y + 0.64 * size, z, 0.27, 1.32 * size, 0.27)
@@ -265,9 +265,10 @@ export function architecture(f, scene, w) {
         H = 9 + seed() * 28
       if (w.tiles.has(cell(x, z)) || w.tiles.has(cell(x - 3 * s, z))) continue
       let radius = 2 + seed() * 3
-      part('post', 'stone', x, y - 8 + H / 2, z, radius, H + 16, radius)
-      part('post', 'pale', x, y + H, z, radius * 1.18, 0.75, radius * 1.18)
-      part('cone', 'dark', x, y + H + 6, z, radius + 1, 14, radius + 1)
+      const tower=towerProfile(w.theme,radius)
+      part(tower.body, 'stone', x, y - 8 + H / 2, z, radius, H + 16, radius)
+      part(tower.body, 'pale', x, y + H, z, radius * 1.18, 0.75, radius * 1.18)
+      part(tower.roof, 'dark', x, y + H + tower.height*.5, z, tower.width, tower.height, tower.width)
       for (let j = 0; j < 3; j++)
         box('fire', x - s * radius * 0.494, y + H - 2 - j * 2.2, z, 0.14, 1, 0.23)
     }
@@ -276,8 +277,9 @@ export function architecture(f, scene, w) {
     let h = 17 + seed() * 19
     let z = -85 - seed() * 11,
       x = j * 4.4
-    part('post', 'stone', x, h / 2 - 2, z, 5, h + 4, 5)
-    part('cone', 'dark', x, h + 6, z, 5.9, 14, 5.9)
+    const tower=towerProfile(w.theme,5)
+    part(tower.body, 'stone', x, h / 2 - 2, z, 5, h + 4, 5)
+    part(tower.roof, 'dark', x, h+tower.height*.5, z, tower.width, tower.height, tower.width)
   }
   for (let o of w.solid) if (o.type === 'pillar') post(o.x, height(o.z), o.z, 4.8)
   district(f, root, w)
