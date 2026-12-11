@@ -2,7 +2,8 @@ import { regions } from '../data/regions.js'
 import { U, cell, loc, height } from './physics.js'
 import { planChamber, addChamberTiles } from './chambers.js'
 import { riteSite } from './rites.js'
-export function world(id) {
+import { addAnnexTiles } from './annexes.js'
+export function world(id, { regionalAnnexes = true } = {}) {
   const [name, sky, glow, stone, theme, [a, c, d, e], solution, clue, story, hazard] = regions[id]
   const tiles = new Map(),
     objects = [],
@@ -134,8 +135,9 @@ export function world(id) {
   const secretDoor=put('secretDoor',chamber.door,0,0,id)
   secretDoor.axis=chamber.axis
   const relic=put('relic',chamber.treasure,0,0,id)
+  const annex=regionalAnnexes?addAnnexTiles({id,tiles,solid,objects}):null
   return {
-    chamber, secretDoor, relic,
+    annex, chamber, secretDoor, relic,
     id,
     rite,
     name,
