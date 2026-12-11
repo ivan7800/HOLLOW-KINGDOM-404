@@ -37,6 +37,14 @@ const keeperRows=[
 const freezeTracks=rows=>Object.freeze(rows.map(([name,beat,motif])=>Object.freeze({name,beat,motif:Object.freeze(motif)})))
 export const battleScores=freezeTracks(encounterRows),keeperScores=freezeTracks(keeperRows)
 export const originalScore=Object.freeze([...regionScores,...battleScores,...keeperScores])
+// Exact title arrangement from the pre-Voices-of-the-Dead audio engine.
+// The historical chant has 31 notes, three extended notes and a seven-second closing gap.
+export function classicTitleStep(index){
+ const i=index%31
+ const beat=1.52*([7,19,30].includes(i)?2:1)
+ return {note:130.813*2**(title[i]/12),duration:beat*2.25,interval:beat+(i===30?7:0),cutoff:390,q:1.7,attack:.43,
+  voices:[{ratio:1,type:'triangle',volume:.093},{ratio:.5,type:'sine',volume:.042},{ratio:1.004,type:'sawtooth',volume:.042}]}
+}
 export function combatTrack(zone,mode){
  const n=Math.max(0,Math.min(5,Math.floor((Number.isFinite(zone)?zone:0)/2)))
  return (mode==='boss'?keeperScores:battleScores)[n]
