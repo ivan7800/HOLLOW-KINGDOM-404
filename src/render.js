@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { TAU, dist, clamp, random } from './math.js'
 import { height, cell } from './physics.js'
-import { palette } from './materials.js'
+import { palette, applyPaletteQuality } from './materials.js'
+import { ascensionProfile, lampPower } from './ascension-art.js'
 import { Forms, figure, animate, handModel } from './models.js'
 import { architecture, skyDome } from './env.js'
 import { items } from '../data/items.js'
@@ -129,7 +130,7 @@ export function disposeRegion(roots, forms) {
     if (!m) return
     if (Array.isArray(m)) { m.forEach(material); return }
     used.add(m)
-    if (m.map) used.add(m.map)
+    for (const texture of [m.map,m.bumpMap,m.normalMap,m.roughnessMap,m.specularMap]) if (texture) used.add(texture)
   }
   for (const root of roots) root?.traverse(m => {
     if (m.isInstancedMesh) m.dispose()
@@ -138,6 +139,7 @@ export function disposeRegion(roots, forms) {
   })
   for (const geo of Object.values(forms?.geo || {})) used.add(geo)
   for (const mat of Object.values(forms?.mat || {})) material(mat)
+  for (const [,base,detailed] of forms?.mat?.reliefPairs || []) { material(base); material(detailed) }
   for (const resource of used) resource.dispose()
 }
 export class Renderer {
@@ -199,18 +201,19 @@ export class Renderer {
       sc = (this.scene = new T.Scene()),
       f = (this.f = new Forms(palette(w)))
     this.sceneStyle = sceneProfile(w.theme)
+    this.ascensionStyle = ascensionProfile(w.theme)
     sc.fog = new T.FogExp2(w.sky, 0.028)
     this.sky = skyDome(sc, w)
     sc.add(
       new T.HemisphereLight(
         this.sceneStyle[3],
-        0x9e8070,
-        ['mine', 'crypts', 'heart'].includes(w.theme) ? 0.93 : 1.39,
+        this.ascensionStyle[3],
+        (['mine', 'crypts', 'heart'].includes(w.theme) ? 0.93 : 1.39) * this.ascensionStyle[0],
       ),
     )
     let sun = new T.DirectionalLight(
       this.sceneStyle[2],
-      [1.72, 0.74, 1.23, 1.59, 1.66, 0.85, 1.19, 1.07, 1.22, 1.13, 2.1, 0.95][w.id],
+      [1.72, 0.74, 1.23, 1.59, 1.66, 0.85, 1.19, 1.07, 1.22, 1.13, 2.1, 0.95][w.id] * this.ascensionStyle[1],
     )
     sun.position.set(8, 14, -7)
     sc.add(sun)
@@ -297,6 +300,7 @@ export class Renderer {
       env = this.env,
       w = g.w,
       cam = this.camera
+    applyPaletteQuality(f.mat,[sc,this.hands],cfg.quality)
     let x = p.x,
       z = p.z,
       y = height(z),
@@ -356,7 +360,7 @@ export class Renderer {
       l.visible = !!o && (cfg.quality !== 4 || i === 0 || i === 3)
       if (!l.visible) return
       l.position.set(o.x, o.y, o.z)
-      l.intensity = i === 3 ? 3 : 20 + Math.sin(t * 15 + i) * 2
+      l.intensity = i === 3 ? 3 : lampPower(w.theme,t,i)
       l.color.setHex(i === 3 ? w.glow : this.sceneStyle[4])
       if (i === 3) l.position.copy(cam.position)
     })
