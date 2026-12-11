@@ -16,7 +16,7 @@ import { regions } from '../data/regions.js'
 import { people, endings } from '../data/people.js'
 import { foes, bosses } from '../data/foes.js'
 import { stats, equip, initial, rest, grant, target } from './rpg.js'
-import { save, load, encode, decode } from './save.js'
+import { save, load, encode, decode, MAX_SAVE_LENGTH } from './save.js'
 import { bi, dist, front, bearing, wrap, clamp } from './math.js'
 import { waypoint, path, sight, cell, U } from './physics.js'
 import { Controls, config } from './input.js'
@@ -71,11 +71,14 @@ export function start() {
   $('file').onchange = async (e) => {
     try {
       let f = e.target.files[0]
-      if (!f || f.size > 800000) throw Error()
+      if (!f || f.size > MAX_SAVE_LENGTH*4) throw Error('size')
       let s = decode(await f.text())
       ask(
         '¿Cargar la partida importada?|Load imported save?',
-        () => game(s),
+        () => {
+          try {save(s,0)} catch {return read('No se pudo guardar la importación. Se conserva el progreso.|Could not save imported game. Progress preserved.',g?menu:home)}
+          game(s,false)
+        },
         () => files(false),
       )
     } catch {
