@@ -1,6 +1,7 @@
 import { quest } from './quests.js'
 import { cycleOf } from './cycles.js'
 import { claimExpedition } from './expedition.js'
+import { inscriptionSite,inscriptionNear,examineInscription } from './inscriptions.js'
 import { chronicleInit,count as recordEvent,refreshChronicle } from './chronicle.js'
 import { tutorialInit,tutorialTick,tutorialMark } from './tutorial.js'
 import { omenState,tickOmen,attractFracture } from './omens.js'
@@ -20,6 +21,7 @@ import { items } from '../data/items.js'
 import { regions } from '../data/regions.js'
 import { people, endings } from '../data/people.js'
 export const labels = {
+  inscription: 'Examinar huella|Examine trace',
   secretDoor: 'Puerta del rito|Rite door',
   relic: 'Recuperar reliquia|Recover relic',
   link: 'Atravesar el espejo|Cross the mirror',
@@ -54,6 +56,7 @@ export class Game {
     let s = this.s
     s.zone = id
     this.w = world(id)
+    this.inscription=inscriptionSite(this.w)
     this.r = s.zones[id] ??= record()
     sync(this.w, this.r, s)
     if (how !== 'load' || !free(this.w, s.x, s.z)) {
@@ -139,7 +142,7 @@ export class Game {
         near = o
       }
     }
-    return near
+    return near||inscriptionNear(this)
   }
   goal() {
     let r = this.r,
@@ -152,6 +155,7 @@ export class Game {
     return obj('next')
   }
   interact(o = this.nearby()) {
+    if(o?.kind==='inscription')return examineInscription(this,o)
     if (!o || this.ride || this.spent(o) || dist(this.s, o) > 3) return
     let w = this.w,
       s = this.s,

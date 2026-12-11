@@ -126,6 +126,7 @@ function validZone(r, zone) {
   // Old schema-2 saves omit rite. New saves accept only 0/1/2.
   if (Object.hasOwn(r,'rite') && !int(r.rite,2)) return false
   if (Object.hasOwn(r,'annexClaimed') && typeof r.annexClaimed!=='boolean') return false
+  if (Object.hasOwn(r,'inscriptionRead') && typeof r.inscriptionRead!=='boolean') return false
   if (Object.hasOwn(r,'tutorial') && (zone!==0 || !int(r.tutorial,127))) return false
   const solution = regions[zone][6]
   return (
