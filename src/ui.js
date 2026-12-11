@@ -1,4 +1,5 @@
 import { tutorialStep } from './tutorial.js'
+import { combatActions,keyboardDefaults,padDefaults,swapBinding,keyLabel,padLabel } from './bindings.js'
 import { achievements,refreshChronicle } from './chronicle.js'
 import { canAscend,planAscension,cycleLabel } from './cycles.js'
 import { explorationModes,explorationPolicy,mapTiles,explorationProgress,mapGoal } from './exploration.js'
@@ -491,11 +492,12 @@ function settings(at = 0) {
     ['haptics','Vibración mando|Controller vibration'],
     ['adaptive', 'Resolución adaptativa|Adaptive resolution'],
     ['targetFps', 'Objetivo FPS|Target FPS', 30, 60, 10],
+    ['padGlyph','Símbolos de mando|Controller symbols',[tr('Automático|Auto'),'Xbox / Steam Deck','PlayStation']],
   ]
   panel(
     'settings',
     tr('Configuración|Settings'),
-    fields.map(([k, label, m, max, step], i) => {
+    [...fields.map(([k, label, m, max, step], i) => {
       m ??= [tr('No|Off'), tr('Sí|On')]
       let fn = (d) => {
         cfg[k] = Array.isArray(m)
@@ -511,22 +513,42 @@ function settings(at = 0) {
         false,
         fn,
       ]
-    }),
+    }),[tr('Personalizar combate|Customize combat'),bindingsMenu]],
     { at, back: g ? menu : home, label: tr('Ajustar con ← → o pulsar|Adjust with ← → or press') },
   )
+}
+const bindingNames=['Ataque ligero|Light attack','Ataque fuerte|Heavy attack','Bloqueo|Block','Conjuro|Spell','Provisión|Supply']
+const padKey=action=>padLabel(cfg,action,controls?.padId||'')
+function bindingsMenu(at=0){
+ const rows=[]
+ for(const [key,base,device] of [['keyCombat',keyboardDefaults,'Teclado|Keyboard'],['padCombat',padDefaults,'Mando|Controller']]){
+  for(const [i,action] of combatActions.entries()){
+   const row=rows.length
+   const change=d=>{cfg[key]=swapBinding(cfg[key],base,action,d);controls.reset();apply();bindingsMenu(row)}
+   rows.push([tr(device)+' · '+tr(bindingNames[i]),()=>change(1),key==='keyCombat'?keyLabel(cfg,action):padKey(action),false,change])
+  }
+ }
+ rows.push([tr('Restablecer controles|Reset controls'),()=>{cfg.keyCombat=[...keyboardDefaults];cfg.padCombat=[...padDefaults];controls.reset();apply();bindingsMenu()}])
+ panel('bindings',tr('Personalizar combate|Customize combat'),rows,{at,back:settings,wide:true,text:'<small>'+tr('Pulsa o usa ← → para intercambiar controles sin duplicados. Movimiento, ratón, menús y pausa permanecen fijos. El botón superior de la cara del mando mantiene el ataque fuerte alternativo.|Press or use ← → to swap bindings without duplicates. Movement, mouse, menus and pause stay fixed. The top face button remains an alternate heavy attack.')+'</small>'})
+}
+function tutorialBinding(t,pad,touch){
+ if(t.index===5&&!touch)return pad?padKey('light'):keyLabel(cfg,'light')+' / '+tr('clic izquierdo|left click')
+ if(t.index===6&&!touch)return pad?padKey('block'):keyLabel(cfg,'block')+' / '+tr('clic derecho|right click')
+ if(t.kind&&!touch&&pad)return padKey('act')
+ return tr(t.keys[pad?1:touch?2:0])
 }
 function help() {
   let rows = [
     'WASD · Ratón o flechas|WASD · Mouse or arrows',
-    'E · A / ✕',
-    'Clic izq. · X · RB / R1|Left click · X · RB / R1',
-    'R · Central · RT / R2|R · Middle · RT / R2',
-    'C · Clic der. · LB / L1|C · Right click · LB / L1',
+    'E · '+padKey('act'),
+    tr('Clic izq.|Left click')+' · '+keyLabel(cfg,'light')+' · '+padKey('light'),
+    keyLabel(cfg,'heavy')+' · '+tr('Central|Middle')+' · '+padKey('heavy'),
+    keyLabel(cfg,'block')+' · '+tr('Clic der.|Right click')+' · '+padKey('block'),
     'Espacio · B / ○|Space · B / ○',
     'Mayús · L3|Shift · L3',
-    'F · LT / L2',
+    keyLabel(cfg,'magic')+' · '+padKey('magic'),
     'V · R3',
-    'Q · X / □',
+    keyLabel(cfg,'use')+' · '+padKey('use'),
     'I · J · M · Esc / Start',
     'G · H',
   ].map(tr)
@@ -1224,7 +1246,7 @@ function updateHUD(now) {
   $('zone').style.opacity = now < zoneTime ? 1 : 0
   $('prompt').innerHTML = near
     ? '<kbd>' +
-      (pad ? 'A' : touch ? tr('Usar|Use') : 'E') +
+      (pad ? padKey('act') : touch ? tr('Usar|Use') : 'E') +
       '</kbd> &nbsp; ' +
       tr(labels[near.kind]) +
       (near.kind === 'rune' ? ' ' + ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][near.val] : near.kind==='rite' ? ' · '+tr(rites[w.id][0])+' · '+riteStatus(g) : '')
@@ -1233,11 +1255,11 @@ function updateHUD(now) {
   $('reticle').textContent = g.hit ? '✧' : g.riposte > 0 ? '✦' : g.charge >= 1 ? '◆' : g.charge ? '◈' : g.block ? '◉' : g.attack&&!g.attack.hit ? '◌' : '◇'
   $('quick').innerHTML =
     '<kbd>' +
-    (pad ? 'LT' : touch ? tr('Magia|Spell') : 'F') +
+    (pad ? padKey('magic') : touch ? tr('Magia|Spell') : keyLabel(cfg,'magic')) +
     '</kbd> ' +
     name(s.gear[4]) +
     '<br><kbd>' +
-    (pad ? 'X' : touch ? tr('Poción|Potion') : 'Q') +
+    (pad ? padKey('use') : touch ? tr('Poción|Potion') : keyLabel(cfg,'use')) +
     '</kbd> ' +
     name(s.gear[5]) +
     ' × ' +
@@ -1245,7 +1267,7 @@ function updateHUD(now) {
   const tutorial=cfg.tutorial?tutorialStep(g):null
   $('goal').hidden = !cfg.guide&&!tutorial
   if (tutorial&&(!cfg.guide||!tutorial.goal)){
-    $('goal').innerHTML='<small>'+tr('Primeros pasos|First steps')+' · '+(tutorial.index+1)+'/7</small><br><b>'+tr(tutorial.title)+'</b><br>'+tr(tutorial.keys[pad?1:touch?2:0])+' · '+tr(tutorial.text)
+    $('goal').innerHTML='<small>'+tr('Primeros pasos|First steps')+' · '+(tutorial.index+1)+'/7</small><br><b>'+tr(tutorial.title)+'</b><br>'+tutorialBinding(tutorial,pad,touch)+' · '+tr(tutorial.text)
   } else if (cfg.guide) {
     let goal = tutorial?.goal||g.goal(),
       dest = goal
@@ -1263,7 +1285,7 @@ function updateHUD(now) {
       Math.ceil(dist(s, goal)) +
       ' m</b><br>' +
       tr('Mapa |Map ') +
-      (pad ? 'Back' : touch ? tr('Mapa|Map') : 'M') +
+      (pad ? padKey('map') : touch ? tr('Mapa|Map') : 'M') +
       ' &nbsp; · &nbsp; ' +
       tr('Ayuda |Help ') +
       (pad ? '→' : touch ? '?' : 'H')
