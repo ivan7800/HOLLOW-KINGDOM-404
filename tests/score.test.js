@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { regionScores,scoreState,scoreStep,audioPosition,originalScore,battleScores,keeperScores,combatTrack,ambienceEvent } from '../src/score.js'
+import { regionScores,scoreState,scoreStep,audioPosition,originalScore,battleScores,keeperScores,combatTrack,ambienceEvent,classicTitleStep } from '../src/score.js'
 test('twelve original regional motifs are distinct and contain intentional rests',()=>{
  assert.equal(regionScores.length,12)
  assert.equal(new Set(regionScores.map(p=>JSON.stringify(p.motif))).size,12)
@@ -54,5 +54,16 @@ test('corruption ambience leaves room for regional identity; exhaustion takes pr
   assert.equal(ambienceEvent(z,100,100,.99),regionScores[z].ambient)
   assert.equal(ambienceEvent(z,100,100,0),'whisper')
   assert.equal(ambienceEvent(z,100,0,0),'breath')
+ }
+})
+
+test('classic title restores every original chant note, duration and instrument',()=>{
+ const historical=[5,4,5,2,4,0,2,2,5,5,7,5,4,2,4,5,4,2,0,0,4,5,7,5,4,2,0,2,4,2,2]
+ for(let i=0;i<62;i++){
+  const n=i%31,s=classicTitleStep(i),beat=1.52*([7,19,30].includes(n)?2:1)
+  assert.equal(s.note,130.813*2**(historical[n]/12))
+  assert.equal(s.duration,beat*2.25);assert.equal(s.interval,beat+(n===30?7:0))
+  assert.equal(s.cutoff,390);assert.equal(s.q,1.7);assert.equal(s.attack,.43)
+  assert.deepEqual(s.voices,[{ratio:1,type:'triangle',volume:.093},{ratio:.5,type:'sine',volume:.042},{ratio:1.004,type:'sawtooth',volume:.042}])
  }
 })
