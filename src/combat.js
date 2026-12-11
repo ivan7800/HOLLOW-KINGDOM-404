@@ -2,6 +2,7 @@ import { items } from '../data/items.js'
 import { spellCost } from './abyss.js'
 import { staminaCost } from './mastery.js'
 import { cycleScale,cycleOf } from './cycles.js'
+import { count as recordEvent } from './chronicle.js'
 import { contactPoint,addImpact,poiseHit,contactFeedback,firstContact } from './steel.js'
 import { dist, front, bearing, clamp, wrap } from './math.js'
 import { walk, free, sight, height } from './physics.js'
@@ -59,6 +60,7 @@ export function strike(g, mode, charge = 0) {
     return g.msg(magic ? 'Falta maná|Need mana' : 'Sin aliento|Out of breath')
   if (magic) p.mana -= price
   else p.sta -= cost
+  recordEvent(p,magic?'spells':mode)
   let t = ((magic ? 0.75 : b.speed) * (heavy ? 1.42 : 1)) / Math.min(1.4, 1 + a.dex * 0.016)
   g.cool = t
   g.attack = { t, left: t, mode, charge, hit: false, hitAt:contactPoint(b.style,mode), weapon:b.id, spell:m.id, mastery:a.mastery, spellMastery:a.spellMastery }
@@ -155,6 +157,8 @@ export function hurt(g, e, n, el, hard = false) {
     e.state = 'dead'
     g.r.dead.push(e.id)
     let s = g.s
+    recordEvent(s,'kills')
+    if(e.boss)recordEvent(s,'bossKills')
     const reward=cycleScale(cycleOf(s)).reward
     xp(s, Math.round((e.boss ? 118 : 26)*reward))
     s.coins += Math.round((e.boss ? 45 : 7)*reward)
@@ -176,6 +180,7 @@ export function damage(g, n, origin, el = 0) {
   if (g.immune > 0 || g.ride || p.life <= 0) return
   if (origin && g.block && front(p, origin, 1.6)) {
     if (g.blockTime < a.guard.parry) {
+      recordEvent(p,'parries')
       contactFeedback(g,a.blade.style,'parry')
       g.sound('parry')
       g.riposte = 1.6
@@ -184,6 +189,7 @@ export function damage(g, n, origin, el = 0) {
       return
     }
     if (p.sta > 9) {
+      recordEvent(p,'blocks')
       contactFeedback(g,a.blade.style,'guard')
       p.sta -= 10
       n *= 1 - a.guard.block
