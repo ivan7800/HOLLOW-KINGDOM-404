@@ -7,7 +7,7 @@ import { architectureProfile,archSection,towerProfile,regionalSeal } from '../sr
 test('12 regional profiles preserve arch spring and crown while varying silhouette',()=>{
  const themes=regions.map(r=>r[4])
  assert.equal(new Set(themes.map(t=>JSON.stringify(architectureProfile(t)))).size,12)
- assert.equal(new Set(themes.map(t=>JSON.stringify([.25,.5,.75].map(x=>archSection(t,x))))).size>=8,true)
+ assert.equal(new Set(themes.map(t=>JSON.stringify([.25,.5,.75].map(x=>archSection(t,x))))).size,12)
  for(const theme of themes){
   assert.deepEqual(archSection(theme,0),{x:1,y:0})
   assert.ok(Math.abs(archSection(theme,1).x)<1e-10)
