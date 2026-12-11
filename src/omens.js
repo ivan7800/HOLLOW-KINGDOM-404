@@ -1,5 +1,6 @@
 import { free,sight } from './physics.js'
 import { abyssTier } from './abyss.js'
+import { count as recordEvent } from './chronicle.js'
 import { dist,front,random } from './math.js'
 
 // Ambient, non-damaging events. Their state is intentionally session-local.
@@ -43,6 +44,7 @@ export function observeFracture(g,o,dt){
  else o.focus=0
  if(o.focus>=1.5){
    o.claimed=true
+   recordEvent(g.s,'fractures')
    g.echo=Math.max(g.echo||0,7)
    g.event('omen','La grieta revela lo oculto.|The fracture reveals the hidden.')
  }
