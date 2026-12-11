@@ -44,6 +44,7 @@ export function record() {
     boss: false,
     side: false,
     read: [],
+    rite: 0,
   }
 }
 export function stats(s) {
@@ -116,6 +117,8 @@ function validZone(r, zone) {
     !int(r.stone, 2)
   )
     return false
+  // Old schema-2 saves omit rite. New saves accept only 0/1/2.
+  if (Object.hasOwn(r,'rite') && !int(r.rite,2)) return false
   const solution = regions[zone][6]
   return (
     typeof r.runes === 'string' &&

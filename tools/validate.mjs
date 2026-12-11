@@ -32,6 +32,8 @@ assert.deepEqual(totals, {
   endings: 5,
 })
 for (let w of all) {
+  assert.equal(w.objects.filter(o=>o.kind==='rite').length,1)
+  assert.equal(w.rite.id,w.objects.length-1)
   for (let e of w.spawns) assert((e.boss ? bosses : foes)[e.n])
   for (let n of w.solution) assert(w.objects.some((o) => o.kind === 'rune' && o.val === +n))
 }

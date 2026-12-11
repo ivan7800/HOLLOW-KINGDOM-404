@@ -1,5 +1,6 @@
 import { quest } from './quests.js'
 import { hazards } from './hazards.js'
+import { rites, riteState, riteReady, updateRite, riteUsed, riteLift } from './rites.js'
 import { prize } from './economy.js'
 import { dist, front, clamp, wrap } from './math.js'
 import { world, sync } from './world.js'
@@ -12,6 +13,7 @@ import { regions } from '../data/regions.js'
 import { people, endings } from '../data/people.js'
 export const labels = {
   link: 'Atravesar el espejo|Cross the mirror',
+  rite: 'Monumento ritual|Ritual monument',
   npc: 'Hablar|Talk',
   altar: 'Descansar y guardar|Rest and save',
   stone: 'Recuerdo de la Piedra|Memory of Stone',
@@ -56,6 +58,7 @@ export class Game {
     this.block = false
     this.danger = false
     this.weather = 0
+    this.riteState = riteState()
     this.elapsed = 0
     this.walked = 0
     this.moving = false
@@ -142,6 +145,21 @@ export class Game {
     const take = () => r.taken.push(o.id)
     this.sound('stone', o)
     switch (k) {
+      case 'rite': {
+        if(r.rite===2)return this.msg('Rito completado|Rite completed')
+        r.rite=1
+        if(riteReady(this)){
+          r.rite=2
+          s.coins+=12+n*2
+          xp(s,20+n*3)
+          this.checkpoint()
+          this.msg('Rito completado · recompensa recibida|Rite completed · reward received')
+        }else{
+          this.checkpoint()
+          this.event('read',rites[n][1])
+        }
+        return
+      }
       case 'link': {
         let dest = o.val
         if (!s.zones[dest]?.mist || !r.mist)
@@ -347,6 +365,7 @@ export class Game {
     if (it.bonus) p.mana = Math.min(a.mp, p.mana + it.bonus)
     this.useDelay = 0.65
     p.bag[k]--
+    riteUsed(this,it.effect)
     this.sound('magic')
     return true
   }
@@ -365,6 +384,7 @@ export class Game {
         p.x = l.to.x
         p.z = l.to.z
         this.ride = null
+        riteLift(this)
         this.checkpoint()
       }
       return
@@ -459,6 +479,7 @@ export class Game {
       this.charge = 0
     }
     if (i.use) this.use()
+    updateRite(this,dt,i,moved,run)
     this.boss = null
     this.danger = false
     fighting(this, dt)
