@@ -274,6 +274,7 @@ try {
         if(node.isInstancedMesh&&node.material===base)staticStone++
       })
       if(!stoneMeshes||!staticStone)throw Error('detail/architecture material isolation')
+      if(v.chunks.length!==v.scene.children.filter(node=>node.isInstancedMesh).length||v.chunks.some(node=>node.matrixAutoUpdate))throw Error('static chunk cache contract')
       gl.finish()
       let now = performance.now(),
         f = v.frames
@@ -283,6 +284,11 @@ try {
         quality: q,
         triangles: v.renderer.info.render.triangles,
         draws: v.renderer.info.render.calls,
+        static_chunks: v.chunks.length,
+        visible_chunks: v.chunks.filter(node=>node.visible).length,
+        geometries: v.renderer.info.memory.geometries,
+        textures: v.renderer.info.memory.textures,
+        actor_models: v.actors.size,
         adapter: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unknown',
         internal: [gl.drawingBufferWidth, gl.drawingBufferHeight],
         frames: v.frames - f,
