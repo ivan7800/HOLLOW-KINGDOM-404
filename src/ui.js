@@ -13,6 +13,7 @@ import { bi, dist, front, bearing, wrap, clamp } from './math.js'
 import { waypoint, path, sight, cell, U } from './physics.js'
 import { Controls, config } from './input.js'
 import { rites, riteStatus, nearRite, riteCompass } from './rites.js'
+import { abyssTier,abyssTiers,spellCost } from './abyss.js'
 import { chamberNames } from './chambers.js'
 import { Sound } from './audio.js'
 import { Renderer } from './render.js'
@@ -704,6 +705,7 @@ function book() {
     [tr('Los ausentes · Vestigios|The absent · Vestiges'), memories],
     [tr('Encargos|Quests'), quests],
     [tr('Ritos regionales|Regional rites'), ritualJournal],
+    [tr('El abismo interior|The abyss within'), abyssJournal],
     [tr('Bestiario|Bestiary'), bestiary],
   )
   panel('book', tr('Diario de piedra|Stone journal'), rows, {
@@ -717,6 +719,16 @@ function book() {
       ) +
       '</small>',
   })
+}
+function abyssJournal(){
+ const tier=abyssTier(g.s.corruption),a=stats(g.s)
+ const pct=v=>Math.round((v-1)*100)
+ const signed=v=>(v>0?'+':'')+v+'%'
+ panel('abyss',tr('El abismo interior|The abyss within'),abyssTiers.map(t=>[
+   (tier===t?'◆ ':'◇ ')+tr(t.name)+' · '+t.min+'%',
+   ()=>read(tr(t.name)+' · '+tr('Regeneración de maná|Mana recovery')+' '+signed(pct(t.mana))+' · '+tr('Recuperación de resistencia|Stamina recovery')+' '+signed(pct(t.stamina))+' · '+tr('Coste base de hechizos|Base spell cost')+' '+signed(pct(t.spell))+' · '+tr('Alcance adicional de vestigios|Extra vestige range')+' '+t.cache+' m',abyssJournal),
+   tier===t?tr('Actual|Current'):''
+ ]),{back:book,label:g.s.corruption+'% · '+tr(tier.name),text:'<p>'+tr('El poder tiene un precio: mayor daño recibido, peor recuperación física y presagios más frecuentes. Los umbrales del velo (35%), aparición hostil (60%) y finales (30% / 65%) se conservan.|Power has a price: greater incoming damage, slower physical recovery and more frequent omens. Veil (35%), hostile manifestation (60%) and ending thresholds (30% / 65%) are unchanged.')+'</p><small>'+tr('Coste actual del conjuro|Current spell cost')+' '+spellCost(a.spell.mp,g.s.corruption,g.w.hazard==='hush')+' MP</small>'})
 }
 function ritualJournal() {
   const known=Object.keys(g.s.zones).map(Number).filter(n=>g.s.zones[n].rite>0)
@@ -839,7 +851,7 @@ function stone() {
         tr(g.w.story) +
         '</p><small>' +
         tr(
-          'La corrupción aumenta tu magia y el daño sufrido. El velo cede al 35 %.|Corruption increases magic and incoming damage. The veil opens at 35%.',
+          'La corrupción aumenta tu magia y el daño sufrido. Desde el 25 % cambia la recuperación de recursos. El velo cede al 35 %. Consulta El abismo interior en el diario.|Corruption increases magic and incoming damage. Resource recovery changes from 25%. The veil opens at 35%. See The abyss within in the journal.',
         ) +
         '</small>',
     },
@@ -1077,7 +1089,7 @@ function updateHUD(now) {
     Math.floor(s.mana) +
     ' MP   ·   ' +
     s.corruption +
-    '% ◇'
+    '% ◇ '+['I','II','III','IV','V'][abyssTiers.indexOf(abyssTier(s.corruption))]
   $('zone').textContent = tr(w.name)
   $('zone').style.opacity = now < zoneTime ? 1 : 0
   $('prompt').innerHTML = near

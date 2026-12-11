@@ -1,5 +1,6 @@
 import { quest } from './quests.js'
 import { omenState,tickOmen } from './omens.js'
+import { recoveryRates } from './abyss.js'
 import { tickImpacts } from './steel.js'
 import { chamberNames } from './chambers.js'
 import { hazards } from './hazards.js'
@@ -483,12 +484,13 @@ export class Game {
       )
       if (run) this.noise = 0.46
     }
+    const recovery=recoveryRates(p.corruption,this.danger,this.block,a.dex)
     p.sta = clamp(
-      p.sta + dt * (run ? -9 : this.cool || this.dodge ? 0 : this.block ? 8 : 23 + a.dex),
+      p.sta + dt * (run ? -9 : this.cool || this.dodge ? 0 : recovery.stamina),
       0,
       a.st,
     )
-    p.mana = Math.min(a.mp, p.mana + dt * (this.danger ? 1.25 : 2.65))
+    p.mana = Math.min(a.mp, p.mana + dt * recovery.mana)
     let k = cell(p.x, p.z)
     if (!r.marks.includes(k)) {
       r.marks.push(k)
