@@ -45,3 +45,25 @@ test('low stamina guard break has distinct feedback',()=>{
  assert.ok(g.stagger>0)
  assert.ok(events.some(([k,v])=>k==='sound'&&v.name==='guardBreak'))
 })
+
+test('guard posture accumulates, breaks once, then recovers; bosses remain unaffected',async()=>{
+ const {poiseHit,recoverPoise}=await import('../src/steel.js')
+ const e={hp:100,stance:'guard',stun:0}
+ assert.equal(poiseHit(e,true,20),false)
+ assert.equal(poiseHit(e,true,20),true)
+ assert.equal(e.poise,0);assert.ok(e.stun>=.85)
+ poiseHit(e,false,10);recoverPoise(e,3)
+ assert.equal(e.poise,0)
+ const boss={hp:100,boss:1,stance:'guard'}
+ assert.equal(poiseHit(boss,true,100),false)
+})
+test('impact buffers are bounded, finite and expire',async()=>{
+ const {addImpact,tickImpacts,impactVertices}=await import('../src/steel.js')
+ const g={impacts:[]}
+ for(let i=0;i<20;i++)addImpact(g,{x:i,z:0,id:i},true,true)
+ assert.equal(g.impacts.length,6)
+ const pos=new Float32Array(144),col=new Float32Array(144)
+ assert.equal(impactVertices(g.impacts,pos,col,()=>0),48)
+ assert.ok([...pos,...col].every(Number.isFinite))
+ tickImpacts(g,.4);assert.equal(g.impacts.length,0)
+})

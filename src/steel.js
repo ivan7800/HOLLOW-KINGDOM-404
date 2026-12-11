@@ -24,3 +24,42 @@ export function attackMotion(attack,style){
  const swing=t<c?(t/c)**3:follow
  return {wind,swing:swing*p.arc,follow:follow*p.follow}
 }
+
+export const IMPACT_LIMIT=6, IMPACT_PARTICLES=8
+export function addImpact(g,e,metal,hard){
+ const list=g.impacts??=([])
+ if(list.length>=IMPACT_LIMIT)list.shift()
+ list.push({x:e.x,y:e.boss?2.1:1.05,z:e.z,left:.34,duration:.34,metal,hard,seed:e.id||0})
+}
+export function tickImpacts(g,dt){
+ for(const p of g.impacts??[])p.left-=dt
+ g.impacts=(g.impacts??[]).filter(p=>p.left>0)
+}
+// One fixed-size geometry; no allocation or mesh per particle in the frame loop.
+export function impactVertices(impacts,positions,colors,height,limit=IMPACT_PARTICLES){
+ let n=0
+ for(const p of impacts){
+  const age=Math.max(0,p.duration-p.left),fade=Math.max(0,p.left/p.duration)
+  for(let i=0;i<limit&&n<positions.length/3;i++,n++){
+   const angle=i*2.399963+p.seed*.57,speed=(p.hard?4:2.4)*(.65+(i%3)*.2)
+   positions[n*3]=p.x+Math.cos(angle)*speed*age
+   positions[n*3+1]=height(p.z)+p.y+(1.6+i%3*.55)*age-4*age*age
+   positions[n*3+2]=p.z+Math.sin(angle)*speed*age
+   colors[n*3]=(p.metal?1:.72)*fade
+   colors[n*3+1]=(p.metal?.73:.18)*fade
+   colors[n*3+2]=(p.metal?.22:.12)*fade
+  }
+ }
+ return n
+}
+export function poiseHit(e,hard,damage){
+ if(e.boss||e.stance!=='guard'||e.hp<=0)return false
+ e.poise=Math.min(100,(e.poise||0)+(hard?52:18)+Math.min(18,damage*.3))
+ e.poiseDelay=1.5
+ if(e.poise<100)return false
+ e.poise=0;e.stun=Math.max(e.stun,.85);return true
+}
+export function recoverPoise(e,dt){
+ e.poiseDelay=Math.max(0,(e.poiseDelay||0)-dt)
+ if(!e.poiseDelay)e.poise=Math.max(0,(e.poise||0)-dt*28)
+}

@@ -1,5 +1,5 @@
 import { items } from '../data/items.js'
-import { contactPoint } from './steel.js'
+import { contactPoint,addImpact,poiseHit } from './steel.js'
 import { dist, front, bearing, clamp, wrap } from './math.js'
 import { walk, free, sight, height } from './physics.js'
 import { stats, xp, grant } from './rpg.js'
@@ -34,6 +34,8 @@ export function spawn(q, id, zone) {
     poison: 0,
     chill: 0,
     dying: 0,
+    poise: 0,
+    poiseDelay: 0,
   }
 }
 export function strike(g, mode, charge = 0) {
@@ -123,6 +125,11 @@ export function hurt(g, e, n, el, hard = false) {
   e.hit = 0.18
   g.hit = 0.17
   g.sound(e.shape===3||e.stance==='guard'?'metal':hard?'heavyImpact':'fleshImpact', e)
+  addImpact(g,e,e.shape===3||e.stance==='guard',hard)
+  if(poiseHit(e,hard,n)){
+    g.sound('poiseBreak',e)
+    g.msg('¡Defensa enemiga rota!|Enemy guard broken!')
+  }
   if (e.hp <= 0) {
     e.hp = 0
     e.dying = 1.25

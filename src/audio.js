@@ -83,14 +83,30 @@ export class Sound {
       fleshImpact: [.21,420,.37],
       heavyImpact: [.39,160,.58],
       guardBreak: [.68,2100,.47],
+      poiseBreak: [.45,240,.48],
       parry: [1.4, 5100, 0.29],
       magic: [1.3, 1900, 0.2],
       wind: [2.5, 167, 0.19],
       whisper: [2, 1450, 0.07],
+      echo: [2.4, 810, .16],
+      spectralStep: [1.65, 155, .18],
+      bell: [3.1, 980, .19],
       drip: [0.3, 2450, 0.12],
       breath: [1.5, 530, 0.13],
       creak: [1, 430, 0.14],
     }[name] || [0.3, 200, 0.1]
+    if(name==='bell'){
+      const c=this.c,now=c.currentTime
+      for(const [i,h] of [1,2.01,2.76].entries()){
+        const o=c.createOscillator(),gain=c.createGain(),p=c.createStereoPanner()
+        o.type='sine';o.frequency.value=196*h;p.pan.value=pan
+        gain.gain.setValueAtTime(.0001,now)
+        gain.gain.exponentialRampToValueAtTime(.10*vol/(i+1),now+.035)
+        gain.gain.exponentialRampToValueAtTime(.0001,now+2.8)
+        o.connect(gain).connect(p).connect(this.fx);o.start(now);o.stop(now+2.9)
+      }
+      return
+    }
     let b = this.noise(t, f, v * vol, pan)
     b.frequency.exponentialRampToValueAtTime(
       f * (['magic', 'drip', 'creak'].includes(name) ? 2.5 : 0.35),

@@ -291,6 +291,34 @@ try {
     if(Math.hypot(s.x-a.x,s.z-a.z)>1.2)throw Error('chamber exit')
   })
   record('chamber collision, movement, relic focus, reward and exit (isolated QA positioning)')
+  await p.evaluate(()=>{
+    qa.go(0)
+    const g=qa.g
+    g.mobs=[];g.fields=[];g.bolts=[]
+    // Real simulation tick, with a shortened QA-only timer and candidate headings.
+    for(const tile of g.w.tiles.values()){
+      if(g.omen.active)break
+      if(tile.type!=='nave'&&tile.type!=='start')continue
+      Object.assign(g.s,{x:tile.x,z:tile.z,pitch:0})
+      for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2]){
+        g.s.yaw=yaw;g.omen.delay=0
+        g.tick(.05,{})
+        if(g.omen.active)break
+      }
+    }
+    if(g.omen.active?.kind!=='pilgrim')throw Error('omen did not spawn')
+    g.tick(1,{})
+  })
+  await p.waitForFunction(()=>qa.v.omenRoot?.visible&&qa.v.omenMaterial.opacity>0)
+  await snap('11-presagio')
+  await p.evaluate(()=>{
+    const g=qa.g
+    g.omen.active.left=.01
+    g.tick(.05,{})
+    if(g.omen.active)throw Error('omen did not expire')
+  })
+  await p.waitForFunction(()=>!qa.v.omenRoot.visible)
+  record('ambient omen spawn, visual fade and expiry (isolated QA positioning)')
   for (let i = 0; i < 12; i++) {
     await p.evaluate((n) => {
       qa.go(n)

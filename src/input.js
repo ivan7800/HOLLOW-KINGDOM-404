@@ -21,6 +21,7 @@ export const defaults = {
   leftHand: 0,
   padDead: 18,
   padSens: 50,
+  haptics: 0,
   adaptive: 0,
   targetFps: 60,
 }
@@ -177,6 +178,17 @@ export class Controls {
     this.pressed = {}
     this.stick = [0, 0, 0, 0]
     this.touch.reset()
+  }
+  rumble(name) {
+    if (!this.cfg.haptics || !this.gamepad || !this.api.play()) return
+    const effects={metal:[75,.22,.35],fleshImpact:[65,.24,.14],heavyImpact:[110,.57,.30],parry:[90,.25,.65],guardBreak:[160,.65,.42],poiseBreak:[120,.42,.45],pain:[130,.55,.24]}
+    const effect=effects[name]
+    if(!effect)return
+    try {
+      const actuator=Array.from(navigator.getGamepads?.()||[]).find(Boolean)?.vibrationActuator
+      if(!actuator?.playEffect)return
+      Promise.resolve(actuator.playEffect('dual-rumble',{duration:effect[0],strongMagnitude:effect[1],weakMagnitude:effect[2]})).catch(()=>{})
+    } catch {}
   }
   pad() {
     let g

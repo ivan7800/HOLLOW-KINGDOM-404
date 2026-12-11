@@ -1,4 +1,6 @@
 import { quest } from './quests.js'
+import { omenState,tickOmen } from './omens.js'
+import { tickImpacts } from './steel.js'
 import { chamberNames } from './chambers.js'
 import { hazards } from './hazards.js'
 import { rites, riteState, riteReady, updateRite, riteUsed, riteLift } from './rites.js'
@@ -62,6 +64,8 @@ export class Game {
     this.danger = false
     this.weather = 0
     this.riteState = riteState()
+    this.omen = omenState(id)
+    this.impacts=[]
     this.elapsed = 0
     this.walked = 0
     this.moving = false
@@ -501,6 +505,7 @@ export class Game {
     updateRite(this,dt,i,moved,run)
     this.boss = null
     this.danger = false
+    tickImpacts(this,dt)
     fighting(this, dt)
     for (let e of this.mobs) {
       think(this, e, dt)
@@ -523,6 +528,7 @@ export class Game {
         this.trapDelay = 2
         damage(this, 14, null, 4)
       }
+    tickOmen(this,dt)
     if (p.life <= 0) this.event('dead')
   }
 }

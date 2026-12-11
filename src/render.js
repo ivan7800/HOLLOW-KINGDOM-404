@@ -7,7 +7,8 @@ import { architecture, skyDome } from './env.js'
 import { items } from '../data/items.js'
 import { AdaptiveResolution, renderRatio, distanceSquared, nearestLamps } from './performance.js'
 import { sceneProfile } from './visual-style.js'
-import { attackMotion } from './steel.js'
+import { omenOpacity } from './omens.js'
+import { attackMotion,impactVertices } from './steel.js'
 function prop(f, scene, o, w) {
   let k = o.kind,
     p = f.group(scene, o.x, o.y, o.z),
@@ -219,6 +220,30 @@ export class Renderer {
     })
     this.env = architecture(f, sc, w)
     this.objects = w.objects.map((o) => prop(f, sc, o, w))
+    this.omenRoot = f.group(sc)
+    this.omenRoot.visible=false
+    this.omenMaterial = new T.MeshBasicMaterial({color:0xb7d8e6,transparent:true,opacity:0,depthWrite:false})
+    this.omenFigures=[]
+    for(let i=0;i<3;i++){
+      const ghost=f.group(this.omenRoot)
+      for(const [shape,y,sx,sy,sz] of [['cone',.8,.66,1.6,.47],['rock',1.72,.38,.48,.38],['ring',1.82,.63,.63,.45]]){
+        const m=new T.Mesh(f.geo[shape],this.omenMaterial)
+        m.position.y=y;m.scale.set(sx,sy,sz);ghost.add(m)
+      }
+      this.omenFigures.push(ghost)
+    }
+    this.omenEye=new T.Mesh(f.geo.gem,this.omenMaterial)
+    this.omenRoot.add(this.omenEye)
+    this.omenEye.position.y=1.6
+    this.omenEye.scale.set(.75,.38,.2)
+    const impactGeo=new T.BufferGeometry()
+    impactGeo.setAttribute('position',new T.BufferAttribute(new Float32Array(144),3).setUsage(T.DynamicDrawUsage))
+    impactGeo.setAttribute('color',new T.BufferAttribute(new Float32Array(144),3).setUsage(T.DynamicDrawUsage))
+    impactGeo.setDrawRange(0,0)
+    this.impactCloud=new T.Points(impactGeo,new T.PointsMaterial({size:.075,vertexColors:true,transparent:true,opacity:.85,depthWrite:false,blending:T.AdditiveBlending}))
+    this.impactCloud.frustumCulled=false
+    this.impactCloud.visible=false
+    sc.add(this.impactCloud)
     this.actors = new Map()
     this.balls = []
     this.hands = new T.Scene()
@@ -386,6 +411,29 @@ export class Renderer {
         if (b.r) m.scale.set((2 * b.r) / 0.27, 0.03, (2 * b.r) / 0.41)
         m.children[0].material = f.mat[b.own ? 'light' : 'red']
         m.rotation.y = t * 6
+      }
+    }
+    const cloud=this.impactCloud,ig=cloud.geometry
+    cloud.visible=!!g.impacts?.length
+    if(cloud.visible){
+      const n=impactVertices(g.impacts,ig.attributes.position.array,ig.attributes.color.array,height,cfg.quality===4?4:8)
+      ig.setDrawRange(0,n)
+      ig.attributes.position.needsUpdate=true
+      ig.attributes.color.needsUpdate=true
+    }
+    const omen=g.omen?.active
+    this.omenRoot.visible=!!omen&&omen.kind!=='echo'&&omen.kind!=='bell'
+    if(this.omenRoot.visible){
+      this.omenRoot.position.set(omen.x,height(omen.z),omen.z)
+      this.omenRoot.rotation.y=Math.atan2(p.x-omen.x,p.z-omen.z)
+      this.omenMaterial.opacity=omenOpacity(omen)*.57
+      this.omenMaterial.color.setHex(omen.kind==='eye'?0xef9fa6:omen.kind==='mirror'?0xc2b1ff:0xb7d8e6)
+      this.omenEye.visible=omen.kind==='eye'
+      this.omenEye.rotation.y=t*.65
+      for(const [i,ghost] of this.omenFigures.entries()){
+        ghost.visible=omen.kind!=='eye'&&(i===0||omen.kind==='procession')
+        ghost.position.set(i===0?0:(i===1?-.82:.82),.12*Math.sin(t*1.7+i),i===0?0:.45)
+        ghost.rotation.y=omen.kind==='mirror'?Math.PI:0
       }
     }
     let style = items[g.attack?.weapon || p.gear[0]].style

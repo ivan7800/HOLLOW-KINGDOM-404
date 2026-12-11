@@ -133,6 +133,7 @@ function notify(s) {
 }
 function event(k, v) {
   if (k === 'msg') notify(v)
+  if(k==='omen'&&cfg.sub&&performance.now()>=until)notify(v)
   if (k === 'save') write()
   if (k === 'zone') {
     zoneTime = performance.now() + 4100
@@ -141,6 +142,7 @@ function event(k, v) {
   }
   if (k === 'sound') {
     sound.play(v.name, v.p, g.s)
+    controls?.rumble(v.name)
     if (cfg.sub && v.name === 'warn') {
       toast = tr('Ataque inminente|Incoming attack')
       resumeAt = performance.now() + 810
@@ -474,6 +476,7 @@ function settings(at = 0) {
     ['leftHand', 'Modo zurdo|Left-handed layout'],
     ['padDead', 'Zona muerta mando|Controller deadzone', 5, 35, 1],
     ['padSens', 'Sensibilidad mando|Controller sensitivity', 10, 100, 5],
+    ['haptics','Vibración mando|Controller vibration'],
     ['adaptive', 'Resolución adaptativa|Adaptive resolution'],
     ['targetFps', 'Objetivo FPS|Target FPS', 30, 60, 10],
   ]
