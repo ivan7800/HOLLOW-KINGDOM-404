@@ -234,9 +234,13 @@ try {
       if(v.f.mat.reliefActive!==premium || !!v.f.mat.stone.bumpMap!==premium ||
          v.f.mat.stone.type!==(premium?'MeshPhongMaterial':'MeshLambertMaterial'))
         throw Error('live material quality profile')
-      let stoneMeshes=0
-      v.scene.traverse(node=>{if(node.material===v.f.mat.stone)stoneMeshes++})
-      if(!stoneMeshes)throw Error('stone material not applied to scene')
+      let stoneMeshes=0, staticStone=0
+      const [,base]=v.f.mat.reliefPairs.find(pair=>pair[0]==='stone')
+      v.scene.traverse(node=>{
+        if(!node.isInstancedMesh&&node.material===v.f.mat.stone)stoneMeshes++
+        if(node.isInstancedMesh&&node.material===base)staticStone++
+      })
+      if(!stoneMeshes||!staticStone)throw Error('detail/architecture material isolation')
       gl.finish()
       let now = performance.now(),
         f = v.frames
