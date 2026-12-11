@@ -1,5 +1,6 @@
 import { quest } from './quests.js'
 import { cycleOf } from './cycles.js'
+import { claimExpedition } from './expedition.js'
 import { chronicleInit,count as recordEvent,refreshChronicle } from './chronicle.js'
 import { tutorialInit,tutorialTick,tutorialMark } from './tutorial.js'
 import { omenState,tickOmen,attractFracture } from './omens.js'
@@ -528,6 +529,7 @@ export class Game {
       r.marks.push(k)
       if (this.elapsed > 3 && r.marks.length % 12 === 0) this.checkpoint()
     }
+    claimExpedition(this)
     if (i.light) strike(this, 'light')
     if (i.magic) strike(this, 'magic')
     if (i.heavy && !this.cool) this.charge = Math.min(1.25, this.charge + dt)
