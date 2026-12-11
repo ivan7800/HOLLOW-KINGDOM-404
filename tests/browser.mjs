@@ -394,6 +394,19 @@ try {
       p.pitch = 0.095
     }, i)
     await snap('region-' + String(i + 1).padStart(2, '0'))
+    if ([0,5,11].includes(i)) {
+      const pose=await p.evaluate(()=>{
+        const g=qa.g,a=g.w.annex,p=g.s
+        if(!a)throw Error('missing regional annex')
+        const old={x:p.x,z:p.z,yaw:p.yaw,pitch:p.pitch}
+        const [dx,dz]=a.dir
+        p.x=(a.end[0]-dx*.85)*2.6;p.z=(a.end[1]-dz*.85)*2.6
+        p.yaw=Math.atan2(dx,-dz);p.pitch=.25
+        return old
+      })
+      await snap('region-annex-'+String(i+1).padStart(2,'0'))
+      await p.evaluate(old=>Object.assign(qa.g.s,old),pose)
+    }
   }
   record('12 region loads, GPU scene creation and screenshots (QA positioning)')
   await p.evaluate(() => {
