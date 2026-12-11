@@ -770,7 +770,7 @@ function chronicleGroup(category){
  const list=achievements.filter(x=>x.category===category)
  panel('chronicle-group',tr(category),list.map(x=>[
   (earned.has(x.id)?'◆ ':'◇ ')+tr(x.name),
-  ()=>read(x.description+' · '+Math.min(a[x.key],x.target)+' / '+x.target,()=>chronicleGroup(category)),
+  ()=>read(tr(x.description)+' · '+(earned.has(x.id)?x.target:Math.min(a[x.key],x.target))+' / '+x.target,()=>chronicleGroup(category)),
   earned.has(x.id)?tr('Conseguido|Unlocked'):Math.min(a[x.key],x.target)+' / '+x.target
  ]),{back:chronicleJournal,wide:true,label:list.filter(x=>earned.has(x.id)).length+' / '+list.length})
 }
