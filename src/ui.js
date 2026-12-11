@@ -1,4 +1,5 @@
 import { tutorialStep } from './tutorial.js'
+import { achievements,refreshChronicle } from './chronicle.js'
 import { canAscend,planAscension,cycleLabel } from './cycles.js'
 import { explorationModes,explorationPolicy,mapTiles,explorationProgress,mapGoal } from './exploration.js'
 import { traces, passage } from './discovery.js'
@@ -126,6 +127,7 @@ function apply() {
 function write(slot = 0) {
   if (!g || g.s.life <= 0) return false
   try {
+    refreshChronicle(g.s)
     save(g.s, slot)
     return true
   } catch {
@@ -740,6 +742,38 @@ function memories() {
     },
   )
 }
+function chronicleJournal(){
+ const a=refreshChronicle(g.s),c=g.s.chronicle
+ const groups=[...new Set(achievements.map(x=>x.category))]
+ const measures=[
+ ['Tiempo total registrado|Total recorded playtime',Math.floor(a.time/60)+' min'],
+ ['Muertes registradas|Recorded deaths',a.deaths],
+ ['Tiempo desde activación de crónica|Time since chronicle activation',Math.floor((a.time-c.since)/60)+' min'],
+ ['Enemigos vencidos|Enemies defeated',a.kills],
+ ['Custodios vencidos|Bosses defeated',a.bossKills],
+ ['Paradas|Parries',a.parries],
+ ['Bloqueos|Blocks',a.blocks],
+ ['Ataques ligeros|Light attacks',a.light],
+ ['Ataques fuertes|Heavy attacks',a.heavy],
+ ['Conjuros lanzados|Spells cast',a.spells],
+ ['Provisiones usadas|Supplies used',a.supplies],
+ ['Poderes prohibidos invocados|Forbidden powers invoked',a.forbidden],
+ ['Grietas observadas|Fractures observed',a.fractures]
+ ]
+ panel('chronicle',tr('Crónica de Vaelthar|Chronicle of Vaelthar'),[
+  ...groups.map(cat=>[tr(cat),()=>chronicleGroup(cat),achievements.filter(x=>x.category===cat&&c.earned.includes(x.id)).length+' / '+achievements.filter(x=>x.category===cat).length]),
+  [tr('Estadísticas|Statistics'),()=>panel('chronicle-stats',tr('Estadísticas|Statistics'),[],{back:chronicleJournal,wide:true,text:measures.map(([n,v])=>'<p>'+tr(n)+' · <strong>'+v+'</strong></p>').join('')+'<small>'+tr('Los contadores de combate y uso comienzan al activar esta versión; los datos históricos anteriores no se reconstruyen.|Combat and usage counters begin when this version is activated; earlier historical events are not reconstructed.')+'</small>'})]
+ ],{back:book,wide:true,label:c.earned.length+' / '+achievements.length+' '+tr('logros|achievements'),text:'<p>'+tr('Los logros desbloqueados se conservan entre ciclos. El progreso regional se refiere al ciclo actual.|Unlocked achievements persist across cycles. Regional progress refers to the current cycle.')+'</p>'})
+}
+function chronicleGroup(category){
+ const a=refreshChronicle(g.s),earned=new Set(g.s.chronicle.earned)
+ const list=achievements.filter(x=>x.category===category)
+ panel('chronicle-group',tr(category),list.map(x=>[
+  (earned.has(x.id)?'◆ ':'◇ ')+tr(x.name),
+  ()=>read(tr(x.description)+' · '+(earned.has(x.id)?x.target:Math.min(a[x.key],x.target))+' / '+x.target,()=>chronicleGroup(category)),
+  earned.has(x.id)?tr('Conseguido|Unlocked'):Math.min(a[x.key],x.target)+' / '+x.target
+ ]),{back:chronicleJournal,wide:true,label:list.filter(x=>earned.has(x.id)).length+' / '+list.length})
+}
 function book() {
   let rows = g.s.codex.map((i) => [
     tr(regions[i >> 1][0]) + ' · ' + (i % 2 ? 'II' : 'I'),
@@ -747,6 +781,7 @@ function book() {
   ])
   rows.unshift(
     [tr('Los ausentes · Vestigios|The absent · Vestiges'), memories],
+    [tr('Crónica de Vaelthar|Chronicle of Vaelthar'),chronicleJournal],
     [tr('Encargos|Quests'), quests],
     [tr('Ritos regionales|Regional rites'), ritualJournal],
     [tr('El abismo interior|The abyss within'), abyssJournal],
