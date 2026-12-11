@@ -629,6 +629,16 @@ function bag() {
     },
   )
 }
+function masteryText(a){
+ const m=a.mastery,s=a.spellMastery
+ const pct=x=>Math.round(x*100)
+ return '<p><strong>'+tr('Dominio del arma|Weapon mastery')+' · '+tr(m.name)+' '+m.rank+'/3</strong></p><small>'+
+ tr('Daño|Damage')+' +'+pct(m.damage-1)+'% · '+tr('Coste de resistencia|Stamina cost')+' −'+pct(1-m.cost)+'%'+
+ (m.mana?' · +'+m.mana+' MP '+tr('por impacto|per hit'):'')+
+ (m.next===null?' · '+tr('Máximo|Maximum'):' · '+tr('Siguiente rango|Next rank')+': '+tr(attributes[m.attr])+' '+m.next)+
+ '</small><p><strong>'+tr('Dominio de conjuros|Spell mastery')+' '+s.rank+'/3</strong></p><small>'+
+ tr('Potencia|Power')+' +'+pct(s.power-1)+'% · '+(s.next===null?tr('Máximo|Maximum'):tr('Inteligencia y voluntad|Intelligence and will')+' '+s.next)+'</small>'
+}
 function level() {
   let s = g.s,
     a = stats(s)
@@ -663,7 +673,7 @@ function level() {
         a.mp +
         ' MP · ' +
         a.st +
-        ' SP</small><p><small>' +
+        ' SP</small>'+masteryText(a)+'<p><small>' +
         tr(
           'Sube un atributo con cada punto. La fuerza mejora el cuerpo a cuerpo, la destreza acelera los ataques y la percepción revela vestigios.|Spend a point to raise an attribute. Strength improves melee damage, dexterity speeds attacks and perception reveals traces.',
         ) +

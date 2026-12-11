@@ -1,6 +1,7 @@
 import { items } from '../data/items.js'
 import { regions } from '../data/regions.js'
 import { clamp } from './math.js'
+import { weaponMastery,spellMastery } from './mastery.js'
 export function initial() {
   return {
     zone: 0,
@@ -65,6 +66,8 @@ export function stats(s) {
     blade: items[s.gear[0]],
     guard: items[s.gear[1]],
     spell: items[s.gear[4]],
+    mastery: weaponMastery(items[s.gear[0]].style,a),
+    spellMastery: spellMastery(a),
   }
 }
 export function rest(s) {

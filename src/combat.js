@@ -1,5 +1,6 @@
 import { items } from '../data/items.js'
 import { spellCost } from './abyss.js'
+import { staminaCost } from './mastery.js'
 import { contactPoint,addImpact,poiseHit,contactFeedback,firstContact } from './steel.js'
 import { dist, front, bearing, clamp, wrap } from './math.js'
 import { walk, free, sight, height } from './physics.js'
@@ -48,7 +49,7 @@ export function strike(g, mode, charge = 0) {
     m = a.spell,
     magic = mode === 'magic',
     heavy = mode === 'heavy',
-    cost = b.cost * (heavy ? 1.5 : 1)
+    cost = staminaCost(b.cost,heavy,a.mastery)
   if (g.cool > 0 || g.dodge > 0 || g.ride || g.stagger > 0) return
   let price = spellCost(m.mp,p.corruption,g.w.hazard==='hush')
   if (magic ? p.mana < price : p.sta < cost)
@@ -57,7 +58,7 @@ export function strike(g, mode, charge = 0) {
   else p.sta -= cost
   let t = ((magic ? 0.75 : b.speed) * (heavy ? 1.42 : 1)) / Math.min(1.4, 1 + a.dex * 0.016)
   g.cool = t
-  g.attack = { t, left: t, mode, charge, hit: false, hitAt:contactPoint(b.style,mode), weapon:b.id, spell:m.id }
+  g.attack = { t, left: t, mode, charge, hit: false, hitAt:contactPoint(b.style,mode), weapon:b.id, spell:m.id, mastery:a.mastery, spellMastery:a.spellMastery }
   g.noise = 1
   g.sound(magic ? 'magic' : 'swing')
 }
@@ -72,17 +73,18 @@ function impact(g, hit) {
   let dam = magic
     ? m.power + 3 * a.int + p.corruption * 0.18
     : b.dmg + 2 * (b.style === 2 ? a.dex : a.str) + (p.up[b.id] || 0) * 6
+  dam *= magic ? (hit.spellMastery?.power??1) : (hit.mastery?.damage??1)
   if (magic) {
     if (m.mode === 1) {
       p.life = Math.min(a.hp, p.life + dam)
       return
     }
     if (m.mode === 3) {
-      g.ward = m.power * 0.28
+      g.ward = m.power * 0.28 * (hit.spellMastery?.power??1)
       return
     }
     if (m.mode === 4) {
-      g.echo = m.power * 0.44
+      g.echo = m.power * 0.44 * (hit.spellMastery?.power??1)
       return
     }
   }
@@ -115,7 +117,7 @@ function impact(g, hit) {
     }
     landed=true
     hurt(g, e, dam, el, heavy || (!magic && b.style === 1))
-    if (!magic && b.style === 3) p.mana = Math.min(a.mp, p.mana + 6)
+    if (!magic && b.style === 3) p.mana = Math.min(a.mp, p.mana + 6 + (hit.mastery?.mana??0))
     if (!heavy && !area && b.style !== 4) break
   }
   if(!magic){
