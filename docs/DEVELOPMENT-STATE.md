@@ -19,3 +19,5 @@ Base: 10d7f5dc5572181090c4242a2809ccc9b4bc5ad3 (v0.9.0). Rama activa: abyssal/se
 - Cosmic Abyss II: poderes activos desde diario, coste persistente, cancelación, umbrales, tiempo de recuperación y pruebas. CI conjunta pendiente; primera entrega verify superado. No declarar balance humano ni nuevos caminos narrativos.
 
 - PR #9 fusionado b063a9f tras CI 48766519910 (72/72; campaña, poderes prohibidos en navegador, portátil). Bestiary publicado. Voices of the Dead I: 12 motivos regionales originales, combate/jefe, ambientación, señales, audio posicional y límites de voces. CI y escucha humana pendientes.
+
+- PR #10 fusionado 03e0e96 tras 75/75 y Web Audio real, navegador/portátil (48770196568). PR #11 75/75, tutorial por teclado y navegador/portátil (48770805548) en base anterior. Integración conserva ambos bloques de QA y los cambios de UI. CI conjunta y despliegue pendientes. No GOLD: dispositivos físicos y balance humano pendientes.

@@ -1,3 +1,4 @@
+import { tutorialStep } from './tutorial.js'
 import { traces, passage } from './discovery.js'
 import { condition } from './quests.js'
 import { vows } from '../data/people.js'
@@ -468,6 +469,7 @@ function settings(at = 0) {
     ['music', 'Música|Music', 0, 100, 5],
     ['fx', 'Efectos|Effects', 0, 100, 5],
     ['guide', 'Orientación|Guidance'],
+    ['tutorial','Tutorial inicial|First steps tutorial'],
     ['sub', 'Subtítulos de peligro|Danger captions'],
     ['large', 'Texto grande|Large text'],
     ['invert', 'Invertir eje Y|Invert Y'],
@@ -796,7 +798,7 @@ function map() {
     text:
       '<canvas id="map" width="1200" height="640"></canvas><small>' +
       tr(
-        '▲ Tú &nbsp; ◆ Objetivo &nbsp; ◇ Hallazgo &nbsp; ◆ Violeta: rito · Verde: completo|▲ You &nbsp; ◆ Goal &nbsp; ◇ Discovery &nbsp; ◆ Violet: rite · Green: complete',
+        '▲ Tú &nbsp; ◆ Objetivo &nbsp; ◇ Hallazgo &nbsp; ··· Ruta &nbsp; ◆ Violeta: rito · Verde: completo|▲ You &nbsp; ◆ Goal &nbsp; ◇ Discovery &nbsp; ··· Route &nbsp; ◆ Violet: rite · Green: complete',
       ) +
       '</small>',
   })
@@ -804,15 +806,24 @@ function map() {
     w = g.w,
     s = g.s,
     marks = new Set(g.r.marks),
-    goal = g.goal()
-  c.translate(600, 500)
-  c.scale(17, 17)
+    goal = (cfg.guide&&cfg.tutorial&&tutorialStep(g)?.goal)||g.goal()
+  const visible=[...w.tiles].filter(([k,o])=>marks.has(k)||(!o.type?.startsWith('secret-')||g.r.rite===2)&&(cfg.guide||g.echo)).map(([,o])=>o)
+  const xs=[s.x,...visible.map(o=>o.x)].map(v=>v/U),zs=[s.z,...visible.map(o=>o.z)].map(v=>v/U)
+  const minX=Math.min(...xs)-2,maxX=Math.max(...xs)+2,minZ=Math.min(...zs)-2,maxZ=Math.max(...zs)+2
+  const scale=Math.min(32,1120/(maxX-minX),570/(maxZ-minZ))
+  c.translate(600-(minX+maxX)/2*scale,320-(minZ+maxZ)/2*scale)
+  c.scale(scale,scale)
   for (let [k, o] of w.tiles) {
     let visited = marks.has(k)
     if (!visited && o.type?.startsWith('secret-') && g.r.rite!==2) continue
     if (!visited && !cfg.guide && !g.echo) continue
     c.fillStyle = w.closed.has(k) ? '#873d33' : visited ? '#937854' : '#344143'
     c.fillRect(o.x / U - 0.48, o.z / U - 0.48, 0.96, 0.96)
+  }
+  if(cfg.guide&&goal){
+    const dest=goal.kind==='gate'&&!g.r.open?{x:0,z:-17*U}:goal
+    const route=path(w,s,dest)
+    if(route.length){c.beginPath();c.moveTo(s.x/U,s.z/U);for(const t of route)c.lineTo(t.x/U,t.z/U);c.strokeStyle='#e7c889';c.lineWidth=.12;c.setLineDash([.22,.18]);c.stroke();c.setLineDash([])}
   }
   for (let o of [...w.objects, goal]) {
     if (
@@ -1127,14 +1138,18 @@ function updateHUD(now) {
     name(s.gear[5]) +
     ' × ' +
     s.bag[s.gear[5]]
-  $('goal').hidden = !cfg.guide
-  if (cfg.guide) {
-    let goal = g.goal(),
+  const tutorial=cfg.tutorial?tutorialStep(g):null
+  $('goal').hidden = !cfg.guide&&!tutorial
+  if (tutorial&&(!cfg.guide||!tutorial.goal)){
+    $('goal').innerHTML='<small>'+tr('Primeros pasos|First steps')+' · '+(tutorial.index+1)+'/7</small><br><b>'+tr(tutorial.title)+'</b><br>'+tr(tutorial.keys[pad?1:touch?2:0])+' · '+tr(tutorial.text)
+  } else if (cfg.guide) {
+    let goal = tutorial?.goal||g.goal(),
       dest = goal
     if (goal.kind === 'gate' && !g.r.open) dest = { x: 0, z: -17 * U }
     let aim = waypoint(w, s, dest),
       angle = wrap(bearing(s, aim) - s.yaw)
     $('goal').innerHTML =
+      (tutorial?'<small>'+tr('Primeros pasos|First steps')+' · '+(tutorial.index+1)+'/7</small><br><strong>'+tr(tutorial.title)+'</strong><br>':'')+
       '<b><span style="display:inline-block;transform:rotate(' +
       angle +
       'rad)">↑</span> &nbsp; ' +
