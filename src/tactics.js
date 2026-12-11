@@ -10,11 +10,21 @@ export function senses(e){
  const bonus=e.shape===1?2:e.shape===4?-1:0
  return {vision,hearing:hearing+bonus,memory}
 }
+const alternates=['cut','sweep','crush','pounce','rush','bolt','fan','orb','wave','snare','venom','cross','quake','spiral']
 export function keeperAttack(e){
  if(!e.boss||e.phase!==2)return e.move
  // Phase attacks alternate with the original moves; third move only in final quarter.
- if(e.hp<=e.max*.25){
-  return [e.second,e.move,third[e.n]||e.second][Math.max(0,e.count)%3]
+ const cycle=e.cycle||0,threshold=cycle===2?.42:cycle===1?.34:.25
+ if(e.hp<=e.max*threshold){
+  const sequence=[e.second,e.move,third[e.n]||e.second]
+  if(cycle){
+   const start=(e.n*3+cycle)%alternates.length
+   for(let i=0;i<alternates.length;i++){
+    const move=alternates[(start+i)%alternates.length]
+    if(!sequence.includes(move)){sequence.push(move);break}
+   }
+  }
+  return sequence[Math.max(0,e.count)%sequence.length]
  }
  return e.count%2===0?e.second:e.move
 }
@@ -37,4 +47,15 @@ export function flankTarget(w,e,p){
   if(free(w,t.x,t.z,.35)&&sight(w,e,t,.35))return t
  }
  return p
+}
+
+// After observing two signature attacks, certain enemies can answer a changed distance.
+// First-cycle behaviour is deliberately retained; replay variants remain telegraphed.
+export function encounterAttack(e,d){
+ if(e.boss)return keeperAttack(e)
+ if(!e.cycle||e.count<2||e.count%3!==2)return e.move
+ if(e.stance==='guard'&&d<3&&e.move!=='sweep')return 'sweep'
+ if((e.stance==='kite'||e.stance==='timid')&&d<3&&e.move!=='cut')return 'cut'
+ if((e.stance==='pack'||e.stance==='ambush')&&d>3&&d<6&&e.move!=='rush')return 'rush'
+ return e.move
 }
