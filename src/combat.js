@@ -1,6 +1,6 @@
 import { items } from '../data/items.js'
 import { spellCost } from './abyss.js'
-import { contactPoint,addImpact,poiseHit } from './steel.js'
+import { contactPoint,addImpact,poiseHit,contactFeedback,firstContact } from './steel.js'
 import { dist, front, bearing, clamp, wrap } from './math.js'
 import { walk, free, sight, height } from './physics.js'
 import { stats, xp, grant } from './rpg.js'
@@ -101,17 +101,30 @@ function impact(g, hit) {
       for (let d of [-0.22, 0.22]) shot(g, p, p.yaw + d, el, dam * 0.68, true, 16, p.pitch)
     return
   }
+  let landed=false, wall=null
   for (let e of g.mobs.filter((e) => e.hp > 0).sort((a, b) => dist(a, p) - dist(b, p))) {
     let r = dist(e, p)
     if (
       r > (area ? 6 : b.range + (e.boss ? 0.65 : 0)) ||
-      (!area && (!front(p, e, heavy ? 1.14 : 0.82) || Math.abs(Math.tan(p.pitch) * r) > 2.5)) ||
-      !sight(g.w, p, e)
+      (!area && (!front(p, e, heavy ? 1.14 : 0.82) || Math.abs(Math.tan(p.pitch) * r) > 2.5))
     )
       continue
+    if (!sight(g.w,p,e)) {
+      if(!magic&&!wall)wall=firstContact(g.w,p,e,free)
+      continue
+    }
+    landed=true
     hurt(g, e, dam, el, heavy || (!magic && b.style === 1))
     if (!magic && b.style === 3) p.mana = Math.min(a.mp, p.mana + 6)
     if (!heavy && !area && b.style !== 4) break
+  }
+  if(!magic){
+    if(landed)contactFeedback(g,b.style,'hit',heavy)
+    else if(wall){
+      contactFeedback(g,b.style,'wall',heavy)
+      addImpact(g,wall,true,heavy)
+      g.sound('metal',wall)
+    }
   }
 }
 export function hurt(g, e, n, el, hard = false) {
@@ -157,6 +170,7 @@ export function damage(g, n, origin, el = 0) {
   if (g.immune > 0 || g.ride || p.life <= 0) return
   if (origin && g.block && front(p, origin, 1.6)) {
     if (g.blockTime < a.guard.parry) {
+      contactFeedback(g,a.blade.style,'parry')
       g.sound('parry')
       g.riposte = 1.6
       origin.stun = 1.5
@@ -164,6 +178,7 @@ export function damage(g, n, origin, el = 0) {
       return
     }
     if (p.sta > 9) {
+      contactFeedback(g,a.blade.style,'guard')
       p.sta -= 10
       n *= 1 - a.guard.block
       g.sound('metal')
