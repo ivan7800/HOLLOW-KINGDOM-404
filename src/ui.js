@@ -67,6 +67,9 @@ export function start() {
   })
 
   controls = new Controls(cv, cfg, ui)
+  // Trusted gestures unlock title music without requiring a campaign to start.
+  addEventListener('click',e=>{if(page==='home'&&e.isTrusted&&!e.target.closest?.('button'))sound.init()},{capture:true})
+  addEventListener('keydown',e=>{if(page==='home'&&e.isTrusted&&!e.repeat&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))sound.init()},{capture:true})
   apply()
   home()
   $('file').onchange = async (e) => {
@@ -320,6 +323,7 @@ function home() {
   button(n, tr('Cargar partida|Load game'), () => files(false))
   button(n, tr('Configuración|Settings'), settings)
   button(n, tr('Cómo jugar|How to play'), help)
+  button(n,tr('Escuchar tema original|Listen to original theme'),()=>sound.update(null,false),'Dies irae')
   button(n, tr('Créditos|Credits'), () =>
     panel('credits', tr('Créditos|Credits'), [], {
       text:
