@@ -1,5 +1,19 @@
 import { valid } from './rpg.js'
-const MAX_SAVE_LENGTH = 800000
+export const MAX_SAVE_LENGTH = 800000
+// Imports are untrusted; reject prototype-sensitive keys and excessive nesting before validation.
+function parseSave(raw){
+ const value=JSON.parse(raw),stack=[[value,0]]
+ while(stack.length){
+  const [v,depth]=stack.pop()
+  if(v===null||typeof v!=='object')continue
+  if(depth>32)throw Error('depth')
+  for(const k of Object.keys(v)){
+   if(['__proto__','constructor','prototype'].includes(k))throw Error('reserved key')
+   stack.push([v[k],depth+1])
+  }
+ }
+ return value
+}
 export const key = (i) => 'hollow404.v2.' + i
 function hash(s) {
   let h = 2166136261
@@ -15,7 +29,7 @@ export function encode(s) {
 }
 export function decode(raw) {
   if (typeof raw !== 'string' || !raw || raw.length > MAX_SAVE_LENGTH) throw Error('size')
-  const f = JSON.parse(raw)
+  const f = parseSave(raw)
   if (!f || typeof f !== 'object' || Array.isArray(f)) throw Error('version')
   if (f.version === 1 && f.state) {
     f.state.seen ??= []
@@ -23,7 +37,7 @@ export function decode(raw) {
     f.checksum = hash(f.data)
   } else if (f.version !== 2) throw Error('version')
   if (typeof f.data !== 'string' || hash(f.data) !== f.checksum) throw Error('checksum')
-  let s = JSON.parse(f.data)
+  let s = parseSave(f.data)
   if (!valid(s)) throw Error('state')
   return s
 }
