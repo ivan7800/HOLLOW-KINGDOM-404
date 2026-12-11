@@ -32,6 +32,7 @@ export function config() {
     let v = JSON.parse(localStorage.getItem('hk404.config'))
     const ranges = {
       quality: [0, 4],
+      guide: [0, 2],
       touch: [0, 2],
       touchSize: [80, 120],
       touchOpacity: [25, 100],
