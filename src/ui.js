@@ -1,4 +1,5 @@
 import { tutorialStep } from './tutorial.js'
+import { canAscend,planAscension,cycleLabel } from './cycles.js'
 import { explorationModes,explorationPolicy,mapTiles,explorationProgress,mapGoal } from './exploration.js'
 import { traces, passage } from './discovery.js'
 import { inventoryOrders,inventoryGrades,itemGrade,inventoryList,compareGear } from './inventory.js'
@@ -177,7 +178,7 @@ function event(k, v) {
   if (k === 'end') end()
   if (k === 'ending') {sound.cue('ending');ending(v)}
 }
-function game(s) {
+function game(s,persist=true) {
   mapZoom=1
   Object.assign(bagView,{slot:-1,order:'category',equipped:false})
   try {
@@ -185,7 +186,7 @@ function game(s) {
     g = new Game(s, event)
     g.corrupt()
     play()
-    write()
+    if(persist)write()
   } catch (e) {
     console.error(e)
     read(
@@ -382,6 +383,7 @@ function menu() {
       ['Cargar partida|Load game', () => files(false)],
       ['Configuración|Settings', settings],
       ['Cómo jugar|How to play', help],
+      ...(canAscend(s)?[['Iniciar siguiente ciclo|Start next cycle',()=>ascension(menu)]]:[]),
       [
         'Guardar y salir|Save and quit',
         () => {
@@ -403,7 +405,7 @@ function status() {
     ' ◈ · ' +
     tr('Corrupción |Corruption ') +
     s.corruption +
-    '%'
+    '% · '+cycleLabel(s)
   )
 }
 function files(saving) {
@@ -1094,6 +1096,24 @@ function end() {
     },
   )
 }
+function ascension(backTo){
+  if(!canAscend(g.s))return backTo()
+  const next=planAscension(g.s,rest)
+  const label=cycleLabel(next)
+  panel('ascension',label+' · '+tr('El reino vuelve a despertar|The kingdom wakes again'),[
+    [tr('Cancelar|Cancel'),backTo],
+    [tr('Exportar campaña actual|Export current campaign'),()=>{
+      const a=document.createElement('a'),url=URL.createObjectURL(new Blob([encode(g.s)],{type:'application/json'}))
+      a.href=url;a.download='Vaelthar-'+cycleLabel(g.s)+'-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+    }],
+    [tr('Confirmar nuevo ciclo|Confirm new cycle'),()=>{
+      if(!canAscend(g.s))return backTo()
+      const candidate=planAscension(g.s,rest)
+      try{save(candidate,0)}catch{return read('No se pudo guardar el nuevo ciclo. La campaña actual sigue intacta.|Could not save the new cycle. The current campaign is unchanged.',backTo)}
+      game(candidate,false)
+    }]
+  ],{back:backTo,text:'<p>'+tr('Conservas nivel, atributos, objetos, mejoras, monedas, bestiario y finales históricos. Se reinician regiones, misiones, sellos, diarios regionales y corrupción. Recuperas vida, maná y resistencia.|Keep level, attributes, items, upgrades, coins, bestiary and historical endings. Regions, quests, seals, regional journal and corruption reset. Health, mana and stamina are restored.')+'</p><p>'+tr('El autoguardado se reemplaza. Exporta una copia antes de confirmar. Las ranuras manuales no se modifican.|Autosave is replaced. Export a copy before confirming. Manual slots are unchanged.')+'</p>'})
+}
 function ending(i) {
   panel(
     'ending',
@@ -1101,6 +1121,7 @@ function ending(i) {
     [
       [tr('Volver al menú|Return to menu'), home],
       [tr('Seguir explorando|Keep exploring'), play],
+      ...(canAscend(g.s)?[[tr('Iniciar siguiente ciclo|Start next cycle'),()=>ascension(()=>ending(i))]]:[]),
     ],
     {
       label: 'Vaelthar · ' + (i + 1),
